@@ -1,0 +1,14 @@
+# Keil build outputs for both applications
+/MainDSP/Project/Build/
+/MainMCU/Project/Build/
+
+# Per-user Keil settings and local debugger output
+*.uvguix.*
+*.uvgui.*
+JLinkLog.txt
+JLinkSettings.ini
+EventRecorderStub.scvd
+
+# Keep the complete packaging directory, including generated files
+!/Tools/
+!/Tools/**
