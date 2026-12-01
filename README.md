@@ -31,6 +31,10 @@
 
 两个工程的 `Firmware` 目标构建成功后，在装有 Python 3.8 或更高版本的 Windows 上双击 `Tools/pack_usb.cmd`。脚本会自动使用本次构建的 MCU 和 DSP 镜像以及随附的出厂资源，将 USB 固件包写入 `Tools/Output/`。[打包脚本](Tools/pack_usb.cmd)
 
+### 固件升级
+
+前往 [Hotone 官网](https://www.hotone.com/)，在页面底部的 **Software** 下载适用于 Ampero Mini 的 PC 编辑器。安装后，用 USB 连接设备与电脑，在编辑器的固件升级功能中选择 `Tools/Output/` 中刚生成的 `.bin` 固件包，按提示完成升级。
+
 ### 许可证与项目声明
 
 源码的使用、修改及分发条件以项目许可证为准。请一并阅读项目声明。[许可证](LICENSE) · [中文声明](DISCLAIMER_CN.md) · [英文声明](DISCLAIMER_EN.md)
@@ -63,6 +67,10 @@ Both projects use Keil µVision 5 and Arm Compiler 5.06 update 7. MainMCU uses e
 ### One-click USB firmware packaging
 
 After building the `Firmware` target in both projects, double-click `Tools/pack_usb.cmd` on a Windows system with Python 3.8 or later. The script uses the newly built MCU and DSP images and the bundled factory resources to create a USB firmware package in `Tools/Output/`. [Packaging script](Tools/pack_usb.cmd)
+
+### Firmware update
+
+Visit the [Hotone website](https://www.hotone.com/) and select **Software** at the bottom of the page to download the PC editor for Ampero Mini. Install the editor and connect your Ampero Mini to the computer via USB. In the editor, start the firmware update, select the `.bin` package you just generated in `Tools/Output/`, and follow the prompts.
 
 ### License and project disclaimer
 
