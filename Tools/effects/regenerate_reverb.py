@@ -1,4 +1,4 @@
-"""Translate reachable REVB/10 code and its coefficient data to Cortex-M7 C."""
+"""Translate stock reverb routines and coefficient data to Cortex-M7 C."""
 
 import argparse
 import hashlib
@@ -15,9 +15,36 @@ BASE = 0x49000
 RAM = 0x20021800
 SDRAM = 0x80720000
 MODELS = {
+    0: ('Room', 'room_reverb', 0x4C018,
+        '7ec97e34ba2c6f84842fcbd63892781894dc3b48c8a976b092ef2322dd78f052',
+        ('Mix', 'Pre Delay', 'Decay', 'Trail'), (50, 40, 60, 0)),
+    1: ('Hall', 'hall_reverb', 0x4C044,
+        '4e07edd94179c705584c16c6d0ea474c05d9243527681a9ecc8f4e170cbb4fba',
+        ('Mix', 'Pre Delay', 'Decay', 'Trail'), (40, 40, 70, 0)),
+    2: ('Church', 'church_reverb', 0x4C044,
+        '855a86d48095374894723182a89fceddd4e9f255eb95558687d82e211e1ca144',
+        ('Mix', 'Pre Delay', 'Decay', 'Trail'), (40, 40, 70, 0)),
+    3: ('Plate', 'plate_reverb', 0x4C068,
+        '26064745194e2ac8c8489ce102a5e8a368054f1fb017ce6d6977abab7ac462c1',
+        ('Mix', 'Decay', 'High Damp', 'Trail'), (40, 50, 50, 0)),
+    4: ('Spring', 'spring_reverb', 0x4C040,
+        '78abaefb6e35419542feaeb3ffd80e1fbc3780b5eb9ab7d386c56d98d9b69e4d',
+        ('Mix', 'Decay', 'Tone', 'Trail'), (50, 50, 50, 0)),
+    5: ('Izumi', 'izumi_reverb', 0x4BFF4,
+        'a0bacdfeb0eeb0047360f4a82d764c65a8feea8d43474ee7fcc4d9abf03a1bb8',
+        ('Mix', 'Decay', 'Trail'), (50, 70, 0)),
+    6: ('Northstar', 'northstar_reverb', 0x4C000,
+        'bc08cbce61d2d850abdc91dd74e8ef77485f34cad543bc8bb722820037f8e5ee',
+        ('Mix', 'Decay', 'Trail'), (50, 70, 0)),
+    7: ('Oceandeep', 'oceandeep_reverb', 0x4C000,
+        '92533498e2fbbea30df043b78ad660e70d8ab5c78ed0b8cd47fbd528a211af99',
+        ('Mix', 'Decay', 'Trail'), (50, 70, 0)),
     8: ('SweetSpace', 'sweetspace_reverb', 0x4BFB0,
         '069840af98e1fdd875e4e44c11a19f33286ed4598a907d99ca9508a41cd18000',
         ('Mix', 'Pre Delay', 'Decay', 'Lo End', 'Hi End', 'Trail'), (50, 30, 50, 80, 60, 0)),
+    9: ('Shimmer', 'shimmer_reverb', 0x4CEEC,
+        '5bb8e36560083ddd9a59c2ed5cac959c5964055af36ad75ae3b79e778f9e81b9',
+        ('Mix', 'Pre Delay', 'Decay', 'Lo End', 'Hi End', 'Trail'), (50, 40, 50, 30, 40, 0)),
     10: ('Church', 'cloud_reverb', 0x4AD68,
          'b4c6dd9ace2e47d6eaa590dcf240906c6d2812d384305c86d5b409c1e961bd08',
          ('Mix', 'Pre Delay', 'Decay', 'Low Damp', 'Hi Damp', 'Mod', 'Trail'), (25, 30, 90, 0, 0, 100, 0)),
@@ -29,10 +56,10 @@ CONDITIONS = {
     'gt': '!z && n == v', 'le': 'z || n != v',
 }
 OPCODES = set('''
-    add adds and ands asr asrs b bfc bfi bic bics bl bx cbz cmn cmp it ite itt itte
+    add adds addw and ands asr asrs b bfc bfi bic bics bl bx cbz cmn cmp it ite itt itte
     ittee ittt itttt ldm ldr ldrb ldrd ldrh lsl lsls lsr lsrs mov movs movw mul
-    mvn nop orr orrs pop push rsb stm str strb strh sub subs tst ubfx umull vabs
-    vadd vcmp vcmpe vcvt vdiv vldr vmla vmls vmov vmrs vmul vneg vnmls vnmul vpop
+    mvn nop orr orrs pop push rsb stm str strb strd strh sub subs tst ubfx umull uxtb vabs
+    vadd vcmp vcmpe vcvt vdiv vldr vldmia vmla vmls vmov vmrs vmul vneg vnmls vnmul vpop
     vpush vstmia vstr vsub
 '''.split())
 MEMORY = {
@@ -146,9 +173,9 @@ def emit(address, op, arg, blob, table):
             code = f'goto L{int(arg, 16):x};'
         else:
             code = f'f{int(arg, 16):x}(regs);'
-    elif mnemonic in ('push', 'pop', 'vpush', 'vpop', 'ldm', 'stm', 'vstmia'):
+    elif mnemonic in ('push', 'pop', 'vpush', 'vpop', 'ldm', 'stm', 'vldmia', 'vstmia'):
         stack = mnemonic.endswith(('push', 'pop'))
-        load = mnemonic in ('pop', 'vpop', 'ldm')
+        load = mnemonic in ('pop', 'vpop', 'ldm', 'vldmia')
         fp = mnemonic.startswith('v')
         base = 'r13' if stack else register(dest.rstrip('!'))
         names = register_list(operands[-1])
@@ -168,8 +195,8 @@ def emit(address, op, arg, blob, table):
             code += f'{base} += {len(names) * 4}; '
         if stack and 'r15' in names:
             code += 'return;'
-    elif mnemonic in MEMORY or mnemonic == 'ldrd':
-        index = 2 if mnemonic == 'ldrd' else 1
+    elif mnemonic in MEMORY or mnemonic in ('ldrd', 'strd'):
+        index = 2 if mnemonic in ('ldrd', 'strd') else 1
         memory = operands[index]
         base, _, offset = memory.rstrip('!').strip('[]').partition(', ')
         if base == 'pc':
@@ -193,9 +220,11 @@ def emit(address, op, arg, blob, table):
             code = f'{base} += ({shift}); ' if memory.endswith('!') else ''
             if dest == 'r15':
                 code += f'{base} += {val(operands[-1])}; return;'
-            elif mnemonic == 'ldrd':
+            elif mnemonic in ('ldrd', 'strd'):
                 second = register(operands[1])
-                code += f'{{ const uintptr_t at = {location}; {dest} = *(Word*)at; {second} = *(Word*)(at + 4); }}'
+                pair = (f'{dest} = *(Word*)at; {second} = *(Word*)(at + 4);' if mnemonic == 'ldrd'
+                        else f'*(Word*)at = {dest}; *(Word*)(at + 4) = {second};')
+                code += f'{{ const uintptr_t at = {location}; {pair} }}'
             else:
                 access = f'*({MEMORY[mnemonic]}*)({location})'
                 code += f'{access} = {dest};' if mnemonic in ('str', 'strb', 'strh', 'vstr') else f'{dest} = {access};'
@@ -258,6 +287,8 @@ def emit(address, op, arg, blob, table):
         code = f'{dest} = {direction}({val(source)}, {val(amount)});'
         if mnemonic.endswith('s'):
             code = f'{dest} = shift_flags(regs, {val(source)}, {val(amount)}, {["lsl", "lsr", "asr"].index(direction)});'
+    elif mnemonic == 'uxtb':
+        code = f'{dest} = (uint8_t){val(operands[1])};'
     elif mnemonic in ('ubfx', 'bfc', 'bfi'):
         numeric = [int(x.lstrip('#'), 0) for x in operands[-2:]]
         low, width = numeric
@@ -275,7 +306,7 @@ def emit(address, op, arg, blob, table):
         rhs = val(', '.join(operands[1:]))
         function = {'cmp': 'subtract', 'cmn': 'add', 'tst': None}[mnemonic]
         code = f'{function}(regs, {dest}, {rhs});' if function else f'set_nz(regs, {dest} & {rhs});'
-    elif mnemonic in ('add', 'adds', 'rsb', 'sub', 'subs', 'mul', 'and', 'ands', 'orr', 'orrs', 'bic', 'bics'):
+    elif mnemonic in ('add', 'adds', 'addw', 'rsb', 'sub', 'subs', 'mul', 'and', 'ands', 'orr', 'orrs', 'bic', 'bics'):
         left, right = (dest, val(operands[1])) if len(operands) == 2 else (val(operands[1]), val(', '.join(operands[2:])))
         if mnemonic == 'rsb':
             left, right = right, left
@@ -285,7 +316,7 @@ def emit(address, op, arg, blob, table):
             function = 'add' if mnemonic == 'adds' else 'subtract'
             code = f'{dest} = {function}(regs, {left}, {right});'
         else:
-            operator = {'add': '+', 'rsb': '-', 'sub': '-', 'mul': '*', 'and': '&',
+            operator = {'add': '+', 'addw': '+', 'rsb': '-', 'sub': '-', 'mul': '*', 'and': '&',
                         'orr': '|', 'bic': '& ~'}[mnemonic.rstrip('s')]
             code = f'{dest} = {left} {operator} {right};'
             if mnemonic.endswith('s'):
@@ -313,6 +344,10 @@ def generate(slot):
                    if marker < address < marker + 70 and op == 'bne')
         first = int(rows[branch][1], 16)
         replacements[first] = (branch + 2, 'initialize_reverb_wave((float*)r5);')
+    if slot == 9:
+        # The two pitch-shifter calls use a constant octave offset. Keep the
+        # resulting phase step exactly: 1 - pow(2, 12 / 12) = -1.
+        replacements[0x4BC88] = (0x4BCBC, 's0 = -1.0f;')
     functions = reachable_functions(rows, init, process, replacements)
     output = build.CUSTOM / folder
     output.mkdir(exist_ok=True)

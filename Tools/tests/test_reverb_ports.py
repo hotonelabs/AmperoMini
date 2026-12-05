@@ -8,8 +8,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'effects'))
 import build_effects as build
+from regenerate_reverb import MODELS
 
 
 def have_llvm():
@@ -22,9 +24,43 @@ def have_llvm():
 @unittest.skipUnless(importlib.util.find_spec('unicorn') and have_llvm(), 'LLVM and Unicorn are required')
 class ReverbPortTests(unittest.TestCase):
     def test_reverb_output_with_feedback_and_trails(self):
-        for model, slot in (('cloud_reverb', 10), ('sweetspace_reverb', 8)):
+        for model, slot in (('sweetspace_reverb', 8), ('shimmer_reverb', 9), ('cloud_reverb', 10)):
             with self.subTest(model=model):
                 self.compare_reverb(model, slot)
+
+    def test_four_delay_reverbs_match_stock(self):
+        import emulate as em
+
+        group = 'REVB'
+        region = build.memory_map()[group]
+        defaults = em.default_knobs()[group]
+        signal = em.test_signal(352)
+        pack = struct.Struct('<128f').pack
+        silence = [0.0] * 128
+
+        with tempfile.TemporaryDirectory() as work:
+            for slot in range(8):
+                _, model, *_ = MODELS[slot]
+                with self.subTest(slot=slot, model=model):
+                    meta = build.load_custom(model)
+                    stock = (build.STOCK / meta['rewrite_of']).read_bytes()
+                    custom = build.compile_custom(meta, group, region, Path(work))
+                    effects = [em.EffectEmulator(blob, group) for blob in (stock, custom)]
+                    for effect in effects:
+                        effect.init(defaults[slot])
+                    maximums = [param['max'] for param in meta['params']]
+                    trail = maximums[:-1] + [1]
+                    sweep = maximums[:-1] + [0]
+                    phases = {63: trail, 134: sweep, 245: defaults[slot]}
+                    for i, block in enumerate(signal):
+                        if i in phases:
+                            for effect in effects:
+                                effect.set_knobs(phases[i])
+                        if 145 <= i < 191 or 268 <= i < 304:
+                            block = silence
+                        on = not (109 <= i < 134 or 210 <= i < 244)
+                        original, rewrite = (effect.process(block, on=on) for effect in effects)
+                        self.assertEqual(pack(*original), pack(*rewrite), f'block {i}')
 
     def compare_reverb(self, model, slot):
         import emulate as em
@@ -44,7 +80,7 @@ class ReverbPortTests(unittest.TestCase):
             effect.init(default)
 
         def controls(mix, pre_delay, decay, low, high, modulation, trail):
-            if slot == 8:
+            if slot in (8, 9):
                 return [mix, pre_delay, decay, low, high, trail]
             return [mix, pre_delay, decay, low, high, modulation, trail]
 
