@@ -16,24 +16,31 @@
 #define CABINET_IR_IMPULSE_SAMPLES (1024)
 #define CABINET_IR_FFT_POINTS (CABINET_IR_FRAME_SAMPLES * 2)
 #define CABINET_IR_PARTITION_COUNT (CABINET_IR_IMPULSE_SAMPLES / CABINET_IR_FRAME_SAMPLES)
-#define CABINET_IR_FFT_BUFFER_FLOATS  (2*CABINET_IR_FFT_POINTS)
 
 #define CABINET_IR_Q23_SCALE 0.00000011920928955078125f
 #define CABINET_IR_Q15_SCALE 0.000030517578125f
 
 #define CABINET_IR_MIC_FILTER_STAGES 4
 
-float convolution_add_array[CABINET_IR_PARTITION_COUNT][CABINET_IR_FFT_BUFFER_FLOATS];
-float ir_fft[CABINET_IR_PARTITION_COUNT][CABINET_IR_FFT_BUFFER_FLOATS];
-float tmp_store[CABINET_IR_FFT_BUFFER_FLOATS];
-float tmp_mul_add[CABINET_IR_FFT_BUFFER_FLOATS];
-float tmp_ir_store[CABINET_IR_FFT_BUFFER_FLOATS];
-float tmp_add_store[CABINET_IR_FFT_BUFFER_FLOATS];
+/*
+ * 频域延迟线只保存实数 FFT 的半谱（CMSIS 打包格式：[DC, Nyquist, Re1, Im1, ... Re63, Im63]），
+ * 并以环形缓冲区代替逐帧整体搬移。
+ * The frequency-domain delay line stores only the half spectrum of the real FFT (CMSIS packed
+ * format: [DC, Nyquist, Re1, Im1, ... Re63, Im63]) and uses a ring buffer instead of moving
+ * every partition each frame.
+ */
+static float input_spectrum_ring[CABINET_IR_PARTITION_COUNT][CABINET_IR_FFT_POINTS];
+static float ir_spectrum[CABINET_IR_PARTITION_COUNT][CABINET_IR_FFT_POINTS];
+static float spectrum_accumulator[CABINET_IR_FFT_POINTS];
+static float time_frame[CABINET_IR_FFT_POINTS];
+static float time_output[CABINET_IR_FFT_POINTS];
+static uint32_t ring_head;
+
+static arm_rfft_fast_instance_f32 real_fft;
+static uint8_t real_fft_ready;
 
 float ref_old[CABINET_IR_FRAME_SAMPLES];
-float ref_frame[CABINET_IR_FFT_BUFFER_FLOATS];
 float tmp_value;
-int nTmp;
 const float fs_1 = 2.267573696e-5f;
 
 static float knobGain, knobGainOld;
@@ -383,12 +390,34 @@ static float Limit(float x, float Line)
     return x;
 }
 
-void complex_mul_and_add(float *tmpConv, float *tmpRef)
+static void EnsureRealFftReady(void)
 {
-  memset(tmp_mul_add, 0, sizeof(float) * CABINET_IR_FFT_BUFFER_FLOATS);
-	arm_cmplx_mult_cmplx_f32(tmpConv, tmpRef, tmp_mul_add, CABINET_IR_FFT_BUFFER_FLOATS);
-	for (int j = 0; j < CABINET_IR_FFT_BUFFER_FLOATS; j++)
-			tmp_add_store[j] += tmp_mul_add[j];
+    if (!real_fft_ready)
+    {
+        arm_rfft_fast_init_f32(&real_fft, CABINET_IR_FFT_POINTS);
+        real_fft_ready = 1;
+    }
+}
+
+/*
+ * acc += x * h，x 与 h 均为 CMSIS 打包半谱；DC 与 Nyquist 为实数。
+ * acc += x * h for CMSIS packed half spectra; the DC and Nyquist bins are real.
+ */
+static void PackedSpectrumMultiplyAccumulate(float *acc, const float *x, const float *h)
+{
+    int bin;
+
+    acc[0] += x[0] * h[0];
+    acc[1] += x[1] * h[1];
+
+    for (bin = 2; bin < CABINET_IR_FFT_POINTS; bin += 2)
+    {
+        float xr = x[bin], xi = x[bin + 1];
+        float hr = h[bin], hi = h[bin + 1];
+
+        acc[bin]     += xr * hr - xi * hi;
+        acc[bin + 1] += xr * hi + xi * hr;
+    }
 }
 
 void LoadIR_File(__IO uint16_t *knob)
@@ -408,23 +437,21 @@ void LoadIR_File(__IO uint16_t *knob)
     memset(xTreble, 0, sizeof(xTreble));
     memset(yTreble, 0, sizeof(yTreble));
 
-    memset(ir_fft, 0, sizeof(float) * CABINET_IR_PARTITION_COUNT * CABINET_IR_FFT_BUFFER_FLOATS);
-	memset(convolution_add_array, 0, sizeof(float) * CABINET_IR_PARTITION_COUNT * CABINET_IR_FFT_BUFFER_FLOATS);
-	memset(ref_old, 0, sizeof(float) * CABINET_IR_FRAME_SAMPLES);
-	memset(tmp_store, 0, sizeof(float) * CABINET_IR_FFT_BUFFER_FLOATS);
-	memset(tmp_add_store, 0, sizeof(float) * CABINET_IR_FFT_BUFFER_FLOATS);
+    memset(input_spectrum_ring, 0, sizeof(input_spectrum_ring));
+    memset(ref_old, 0, sizeof(ref_old));
+    ring_head = 0;
 
-	for (int i = 0; i < CABINET_IR_PARTITION_COUNT; i++)
-	{
-		memset(tmp_ir_store, 0, sizeof(float) * CABINET_IR_FFT_BUFFER_FLOATS);
-		for (int j = 0; j < CABINET_IR_FRAME_SAMPLES; j++)
-   	{
-			tmp_ir_store[2*j] = IR_wav_data[i*CABINET_IR_FRAME_SAMPLES+j]* CABINET_IR_Q23_SCALE;
-		}
-		arm_cfft_f32(&arm_cfft_sR_f32_len128, tmp_ir_store, 0, 1);
-		for (int j = 0; j < CABINET_IR_FFT_BUFFER_FLOATS; j++)
-			ir_fft[i][j] = tmp_ir_store[j]; 	
-	}
+    EnsureRealFftReady();
+    for (int i = 0; i < CABINET_IR_PARTITION_COUNT; i++)
+    {
+        memset(time_frame, 0, sizeof(time_frame));
+        for (int j = 0; j < CABINET_IR_FRAME_SAMPLES; j++)
+        {
+            time_frame[j] = IR_wav_data[i * CABINET_IR_FRAME_SAMPLES + j] * CABINET_IR_Q23_SCALE;
+        }
+        /* arm_rfft_fast_f32 会改写输入缓冲区。 / arm_rfft_fast_f32 overwrites its input buffer. */
+        arm_rfft_fast_f32(&real_fft, time_frame, ir_spectrum[i], 0);
+    }
 
   AllFiterInit(knob, 1);
 }
@@ -455,42 +482,31 @@ uint16_t *extParam)
 
         for (int i = 0; i < frameSize; i += 2)
         {
-        		tmp_value = data[i];
-        		ref_frame[i/2 + CABINET_IR_FRAME_SAMPLES] = tmp_value;
-        		ref_frame[i/2] = ref_old[i/2];
-        		ref_old[i/2] = tmp_value;
+            tmp_value = data[i];
+            time_frame[i/2 + CABINET_IR_FRAME_SAMPLES] = tmp_value;
+            time_frame[i/2] = ref_old[i/2];
+            ref_old[i/2] = tmp_value;
         }
 
-        memset(tmp_store,0,sizeof(float)*CABINET_IR_FFT_BUFFER_FLOATS);
-        arm_rfft_fast_instance_f32 real_fft;
-        arm_rfft_fast_init_f32(&real_fft, CABINET_IR_FFT_POINTS);
-        arm_rfft_fast_f32(&real_fft, ref_frame, tmp_store, 0);
+        EnsureRealFftReady();
+        ring_head = (ring_head + 1U) % CABINET_IR_PARTITION_COUNT;
+        arm_rfft_fast_f32(&real_fft, time_frame, input_spectrum_ring[ring_head], 0);
 
-        tmp_store[2 * CABINET_IR_FRAME_SAMPLES] = tmp_store[1];
-        tmp_store[1] = 0;
-        tmp_store[2 * CABINET_IR_FRAME_SAMPLES + 1] = 0;
-        for (int i = CABINET_IR_FFT_POINTS + 2; i < CABINET_IR_FFT_BUFFER_FLOATS; i++)
+        memset(spectrum_accumulator, 0, sizeof(spectrum_accumulator));
         {
-        	if (!(i % 2))
-        		tmp_store[i] = tmp_store[CABINET_IR_FFT_BUFFER_FLOATS - i];
-        	else
-        		tmp_store[i] = -tmp_store[CABINET_IR_FFT_BUFFER_FLOATS - i + 2];
+            uint32_t slot = ring_head;
+            for (int k = 0; k < CABINET_IR_PARTITION_COUNT; k++)
+            {
+                PackedSpectrumMultiplyAccumulate(spectrum_accumulator, input_spectrum_ring[slot], ir_spectrum[k]);
+                slot = (slot == 0U) ? (CABINET_IR_PARTITION_COUNT - 1U) : (slot - 1U);
+            }
         }
 
-        memset(tmp_add_store, 0, sizeof(float) * CABINET_IR_FFT_BUFFER_FLOATS);
-        for (int i = CABINET_IR_PARTITION_COUNT - 2; i >= 0; i--)
-        {
-        		memcpy(convolution_add_array[i + 1], convolution_add_array[i], sizeof(float) * CABINET_IR_FFT_BUFFER_FLOATS);
-        		complex_mul_and_add(convolution_add_array[i + 1], ir_fft[i + 1]);
-        }
-        memcpy(convolution_add_array[0], tmp_store, sizeof(float) * CABINET_IR_FFT_BUFFER_FLOATS);
-        complex_mul_and_add(convolution_add_array[0], ir_fft[0]);
-
-        arm_cfft_f32(&arm_cfft_sR_f32_len128, tmp_add_store, 1, 1);
+        arm_rfft_fast_f32(&real_fft, spectrum_accumulator, time_output, 1);
 
         for (size_t i = 0; i < CABINET_IR_FRAME_SAMPLES; i++)
         {
-        	MIC_output[i] = tmp_add_store[CABINET_IR_FFT_POINTS+i*2];
+            MIC_output[i] = time_output[CABINET_IR_FRAME_SAMPLES + i];
         }
 
         MicPhoneTypeSelect(MIC_output, knob);
