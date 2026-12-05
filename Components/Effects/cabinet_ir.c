@@ -290,67 +290,32 @@ void calcHiCutFilterCoeff(void)
 }
 
 /*
- * 根据话筒类型取得系数表；类型 0 或未知类型不做话筒滤波。
- * Looks up the coefficient tables for a microphone type; type 0 or an unknown type applies no filter.
+ * 话筒类型 1..12 的系数表；类型 0 或超出范围时不做话筒滤波。
+ * Coefficient tables for microphone types 1..12; type 0 or an out-of-range type applies no filter.
  */
-static int MicPhoneCoeffLookup(uint16_t type,
-                               const float (**num)[3],
-                               const float (**den)[2])
+typedef struct
 {
-    switch (type)
-    {
-    case 1:
-        *num = numMicro_DynDy57;
-        *den = denMicro_DynDy57;
-        return 1;
-    case 2:
-        *num = numMicro_DynDy58;
-        *den = denMicro_DynDy58;
-        return 1;
-    case 3:
-        *num = numMicro_DynDy421;
-        *den = denMicro_DynDy421;
-        return 1;
-    case 4:
-        *num = numMicro_DynRe16;
-        *den = denMicro_DynRe16;
-        return 1;
-    case 5:
-        *num = numMicro_DynD112;
-        *den = denMicro_DynD112;
-        return 1;
-    case 6:
-        *num = numMicro_DynE609;
-        *den = denMicro_DynE609;
-        return 1;
-    case 7:
-        *num = numMicro_DynE609;
-        *den = denMicro_DynE609;
-        return 1;
-    case 8:
-        *num = numMicro_Cond87A;
-        *den = denMicro_Cond87A;
-        return 1;
-    case 9:
-        *num = numMicro_CondU87;
-        *den = denMicro_CondU87;
-        return 1;
-    case 10:
-        *num = numMicro_RibR121;
-        *den = denMicro_RibR121;
-        return 1;
-    case 11:
-        *num = numMicro_Cond67;
-        *den = denMicro_Cond67;
-        return 1;
-    case 12:
-        *num = numMicro_Invert;
-        *den = denMicro_Invert;
-        return 1;
-    default:
-        return 0;
-    }
-}
+    const float (*num)[3];
+    const float (*den)[2];
+} MicPhoneCoeffs_t;
+
+static const MicPhoneCoeffs_t micPhoneCoeffTable[] = {
+    {NULL, NULL},
+    {numMicro_DynDy57, denMicro_DynDy57},
+    {numMicro_DynDy58, denMicro_DynDy58},
+    {numMicro_DynDy421, denMicro_DynDy421},
+    {numMicro_DynRe16, denMicro_DynRe16},
+    {numMicro_DynD112, denMicro_DynD112},
+    {numMicro_DynE609, denMicro_DynE609},
+    {numMicro_DynE609, denMicro_DynE609},
+    {numMicro_Cond87A, denMicro_Cond87A},
+    {numMicro_CondU87, denMicro_CondU87},
+    {numMicro_RibR121, denMicro_RibR121},
+    {numMicro_Cond67, denMicro_Cond67},
+    {numMicro_Invert, denMicro_Invert},
+};
+
+#define CABINET_IR_MIC_TYPE_COUNT (sizeof(micPhoneCoeffTable) / sizeof(micPhoneCoeffTable[0]))
 
 static void MicPhoneTypeSelect(float *inOutData, __IO uint16_t *knob)
 {
@@ -358,10 +323,12 @@ static void MicPhoneTypeSelect(float *inOutData, __IO uint16_t *knob)
     const float (*num)[3];
     const float (*den)[2];
 
-    if (!MicPhoneCoeffLookup(type, &num, &den))
+    if (type >= CABINET_IR_MIC_TYPE_COUNT || micPhoneCoeffTable[type].num == NULL)
     {
         return;
     }
+    num = micPhoneCoeffTable[type].num;
+    den = micPhoneCoeffTable[type].den;
 
     if (type != micCoeffType)
     {
