@@ -36,14 +36,26 @@ def regenerate():
                          'r0, [sp, #0x44]': 'r0 = (uintptr_t)data;'},
              process_replacements={
                  0x2476A: (0x2484E,
-                           'const float dry_scale = 0x1.11105ep-4f; '
-                           'const float dry_level = *(float *)r11 * dry_scale; '
-                           'const float wet_level = *(float *)(r5 + 36); '
-                           '*(float *)r8 = mix_chorus(s18, s16, wet_level, dry_level); '
+                           'const float dry_scale = 0x1.11105ep-4f;\n    '
+                           'const float dry_level = *(float *)r11 * dry_scale;\n    '
+                           'const float wet_level = *(float *)(r5 + 36);\n    '
+                           '*(float *)r8 = mix_chorus(s18, s16, wet_level, dry_level);\n    '
                            '*(float *)(r8 + 4) = mix_chorus(s17, s0, wet_level, dry_level);'),
              },
              extra_tables=rate_curve(0x24F8C),
              params=[('Depth', 100, 70), ('Rate', 100, 10), ('E. Level', 100, 60), ('Sync', 1, 0)])
+    generate('GrandVibrato', 45, 45, 0x251B8, 0x246DE,
+             '156fce2e0931096fb2e024f59a09baa53dc2ad528847af1c9f3700eb5ec2b03b',
+             filename='grand_vibrato.c', fx3_slot=10, lut_words=1, state_words=704,
+             calls={0x238B2: CLEAR, 0x239EC: SINE}, header='delay.h',
+             stack_args={**stack_controls('r10', 'r3', 120),
+                         'r0, [sp, #0x40]': 'r0 = (uintptr_t)data;'},
+             process_replacements={
+                 0x24362: (0x24396, 's16 = vibrato_delay(s0);\n    s0 = s30 * s22;'),
+                 0x2439A: (0x2442C, 's0 = vibrato_delay(s0);'),
+             },
+             extra_tables=rate_curve(0x24DB8),
+             params=[('Depth', 100, 70), ('Rate', 100, 20), ('Volume', 100, 80), ('Sync', 1, 0)])
     generate('ChoruiumB', 40, 40, 0x2494C, 0x244BC,
              '88d43b5ae38dad78b0090f9cea862c21724c04eea561a7b111e71578e220de13',
              filename='choruium_b.c', fx3_slot=3, lut_words=1, state_words=704,

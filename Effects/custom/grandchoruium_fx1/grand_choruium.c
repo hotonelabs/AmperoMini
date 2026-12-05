@@ -705,7 +705,11 @@ L24510: r2 = to_bits(s3); /* 0x24510: vmov r2, s3 */
     *(float *)(r6 + (12)) = s5; /* 0x2475e: vstr s5, [r6, #12] */
     *(float *)(r6 + (8)) = s6; /* 0x24762: vstr s6, [r6, #8] */
     *(float *)(r6 + (4)) = s0; /* 0x24766: vstr s0, [r6, #4] */
-    const float dry_scale = 0x1.11105ep-4f; const float dry_level = *(float *)r11 * dry_scale; const float wet_level = *(float *)(r5 + 36); *(float *)r8 = mix_chorus(s18, s16, wet_level, dry_level); *(float *)(r8 + 4) = mix_chorus(s17, s0, wet_level, dry_level); goto L2484e;
+    const float dry_scale = 0x1.11105ep-4f;
+    const float dry_level = *(float *)r11 * dry_scale;
+    const float wet_level = *(float *)(r5 + 36);
+    *(float *)r8 = mix_chorus(s18, s16, wet_level, dry_level);
+    *(float *)(r8 + 4) = mix_chorus(s17, s0, wet_level, dry_level); goto L2484e;
 L2484e: flags_add(r4, 0x2, &n, &z, &c, &v); r4 = r4 + (0x2); /* 0x2484e: adds r4, r4, #0x2 */
     flags_sub(r4, r9, &n, &z, &c, &v); /* 0x24850: cmp r4, r9 */
     if (n != v) { goto L2424c; } /* 0x24852: blt.w 0x2424c */
