@@ -5,6 +5,7 @@
 
 #define APP_ASSERT_FILE "..\\..\\Drivers\\audio\\AlgorEncodeNumber.c"
 #include "algorithm_id_map.h"
+#include "custom_effects.h"
 const uint16_t FX1_TYPE_Encode[FX1_ALGOR_AMOUNT] = {
 	FX1_TYPE_Comprosso_PC_Encode,
 	FX1_TYPE_Squeezer_PC_Encode,
@@ -383,6 +384,12 @@ const uint16_t Encode_AlgorCun[MAX_ALGOR_NUM] = {
 
 uint16_t AlgorNumberToEncode(uint16_t Paratype, uint16_t algorNumber, uint16_t *algorEncode)
 {
+	const CustomEffectInfo_t *ce = CustomEffectFind(Paratype, algorNumber);
+	if (ce != NULL && ce->encode != 0xFFFFu && algorEncode != NULL)
+	{
+		*algorEncode = ce->encode;
+		return 0;
+	}
 #line 432
 	_assert_(Paratype < MAX_ALGOR_NUM);
 	_assert_(algorNumber < Encode_AlgorCun[Paratype]);
@@ -403,6 +410,12 @@ uint16_t AlgorNumberToEncode(uint16_t Paratype, uint16_t algorNumber, uint16_t *
 
 uint16_t AlgorEncodeToNumber(uint16_t Paratype, uint16_t *algorNumber, uint16_t algorEncode)
 {
+	const CustomEffectInfo_t *ce = CustomEffectFindByEncode(Paratype, algorEncode);
+	if (ce != NULL && algorNumber != NULL)
+	{
+		*algorNumber = ce->algor;
+		return 0;
+	}
 #line 470
 	_assert_(Paratype < MAX_ALGOR_NUM);
 	_assert_(algorNumber);

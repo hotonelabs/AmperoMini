@@ -1,0 +1,107 @@
+# エフェクトの管理と選択 / Effect management and selection
+
+内蔵エフェクトを 1 エフェクト 1 ファイルで Git 管理し、ビルド時にどのスロットに何を入れるか(自作エフェクトを含む)を `selection.json` で選びます。
+
+```text
+Effects/
+├── selection.json          ビルドに使う選択(空 = 純正ファームウェアと同一)
+├── selection.example.json  記述例
+├── stock/                  純正エフェクト 248 個(機械語、1 ファイル 1 エフェクト)
+│   ├── manifest.json       グループごとのスロット順と名前
+│   └── <GROUP>/NN_<Name>.bin
+├── custom/                 自作エフェクト(1 フォルダ 1 エフェクト)
+│   └── example_trem/       サンプル: トレモロ
+└── sdk/                    自作エフェクト用ヘッダーとランタイム
+```
+
+## 手順
+
+1. `Effects/selection.json` を編集する(下記)。
+2. `Tools/build_effects.cmd` をダブルクリック(または `python Tools/effects/build_effects.py`)。
+   次のファイルが生成されます。いずれも手で編集しないでください。
+   - `Components/Effects/ADSP_Algor.c`(DSP に入るエフェクト本体)
+   - `MainDSP/Config/effect_slots.h`、`MainMCU/Config/effect_slots.h`(各グループの数)
+   - `MainMCU/Audio/custom_effects_table.h`(自作エフェクトの名前とパラメータ)
+3. Keil で MainDSP と MainMCU の `Firmware` ターゲットをビルドする。
+4. `Tools/pack_usb.cmd` でパッケージ化する。生成物が `selection.json` と食い違っていると、ここでエラーになります。
+
+現在のスロット一覧は `python Tools/effects/build_effects.py list` で表示できます。
+
+## selection.json
+
+グループ名は `FX1` `FX2_DRV` `AMP` `NR` `EQ` `FX3_MOD` `DLY` `REVB` です。
+
+```json
+{
+  "FX1":     {"replace": {"49": "custom:example_trem"}},
+  "FX3_MOD": {"append":  ["custom:example_trem"]}
+}
+```
+
+- `replace`: 既存スロット(番号は 0 始まり)を自作エフェクトに置き換えます。番号は変わらないので、そのスロットを使っているプリセットは自作エフェクトを読み込みます(ノブの値は元のまま)。
+- `append`: グループの末尾に追加します。`NR` `EQ` `FX3_MOD` `DLY` `REVB` のみ可能です。
+- `FX1` `FX2_DRV` `AMP` の最後の 5 スロットは SoundClone 用で、ファームウェアが特別扱いしています。そのため、この 5 つは置き換えできず、これらのグループには追加もできません。`IR_CAB` は対象外です。
+
+## 自作エフェクトの作り方
+
+`Effects/custom/<フォルダ名>/` に `effect.json` と C ソースを置き、`selection.json` から `custom:<フォルダ名>` で参照します。
+
+```json
+{
+  "name": "ExampleTrem",
+  "groups": ["FX1", "FX2_DRV", "FX3_MOD"],
+  "sources": ["example_trem.c"],
+  "params": [
+    {"name": "Depth", "max": 100, "default": 60},
+    {"name": "Shape", "labels": ["Sine", "Square"], "default": 0}
+  ]
+}
+```
+
+- `name`: 本体に表示される名前(ASCII、15 文字まで)。
+- `groups`: 使ってよいグループ。グループごとにコードの配置先アドレスが違うため、使うグループごとにコンパイルされます。
+- `params`: 11 個まで。`knob[i]` に 0〜`max` の値がそのまま届きます。`labels` を付けると、数値の代わりにその文字列が表示されます。
+
+C 側は `ampero_effect.h` をインクルードし、`AMPERO_EFFECT(init, process)` を 1 回だけ書きます。サンプルは `custom/example_trem/` を参照してください。
+
+- `data` は L, R, L, R... と交互に並んだ float、`frameSize` は float の個数です。
+- `process` はモジュールが Off のときも呼ばれます。`*moduleSwitch == 0` のときは `data` に触れない(またはテールだけ鳴らす)ようにしてください。
+- C ライブラリはありません。`effect_math.h` の `am_sinf` `am_expf` `am_powf` `am_tanhf` などを使ってください。`memset` `memcpy` は使えます。
+- グローバル変数が初期化されるのは DSP がコードをコピーしたときだけです。状態はすべて `init` で設定してください。
+
+グループごとの上限は次のとおりです(超えるとビルドが失敗します)。
+
+| グループ | コード+定数 | 作業 RAM | SDRAM (`AMPERO_SDRAM`) |
+|---|---|---|---|
+| FX1 | 25 KB | 9 KB | 512 KB |
+| FX2_DRV | 25 KB | 9 KB | 256 KB |
+| AMP | 32 KB | 6 KB | 256 KB |
+| NR | 13 KB | 2 KB | — |
+| EQ | 19 KB | 2 KB | — |
+| FX3_MOD | 20 KB | 10 KB | — |
+| DLY | 15 KB | 4 KB | 3 MB |
+| REVB | 25 KB | 10 KB | 384 KB |
+
+SDRAM は長いディレイバッファなどに使えますが、自動ではクリアされず、同じグループの純正エフェクトも使う領域です。
+
+## 必要なもの
+
+- Python 3.8 以降
+- LLVM 15 以降(`clang`、`ld.lld`、`llvm-objcopy` に PATH が通っていること)。動作確認は LLVM 18 で行っています。自作エフェクトを使わないなら不要です。
+
+## 注意
+
+- Hotone の PC エディタは自作エフェクトを知りません。追加したスロットには専用のコード(`0x0E00` + 番号)を割り当てていますが、エディタ上では正しく表示されないことがあります。
+- 工場出荷プリセット(`Tools/Bin/SysBank.bin`)は変更しません。
+- この仕組みは実機での動作確認をまだしていません。最初は 1 スロットだけ置き換えて試し、問題があれば `selection.json` を空に戻して作り直してください(空にすると純正と同一の `ADSP_Algor.c` になります)。
+
+---
+
+## English summary
+
+Stock effects live in `Effects/stock/` as one binary per effect. `Effects/selection.json` replaces slots
+with custom effects (`replace`) or appends them (`append`, NR/EQ/FX3_MOD/DLY/REVB only; the last five
+FX1/FX2_DRV/AMP slots are SoundClone slots and stay as they are). Run `Tools/build_effects.cmd`, build both
+Keil projects, then run `Tools/pack_usb.cmd`. Custom effects are C sources built with clang/ld.lld for the
+group's fixed code address; see `sdk/ampero_effect.h` and `custom/example_trem/`. An empty selection
+reproduces the stock `ADSP_Algor.c` byte for byte.

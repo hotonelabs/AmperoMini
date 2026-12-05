@@ -10,6 +10,8 @@ import os
 from pathlib import Path
 import re
 import struct
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 
@@ -29,6 +31,16 @@ UPDATE_FRAME_DATA_SIZE = 90
 DSP_COMPATIBLE_TAIL_SIZE = 4068
 IR_CAPACITY_BEFORE_DISPLAY_FLAGS = (384 - 8) * 1024
 BANK_CAPACITY = 480 * 1024
+
+
+def check_effects():
+    """Refuse to pack when the effect sources no longer match Effects/selection.json."""
+    script = PROJECT_ROOT / "Tools" / "effects" / "build_effects.py"
+    result = subprocess.run([sys.executable, str(script), "--check"], capture_output=True, text=True)
+    if result.returncode:
+        message = (result.stderr or result.stdout).strip()
+        raise ValueError(f"{message}\nRun Tools/build_effects.cmd, rebuild both Keil projects, then pack again "
+                         "(or pass --skip-effects-check)")
 
 
 def project_version():
@@ -180,9 +192,13 @@ def main():
     parser.add_argument("--ir", default=FACTORY_IR, type=Path, help="override the bundled factory IR")
     parser.add_argument("--bank", default=FACTORY_BANK, type=Path, help="override the bundled factory preset bank")
     parser.add_argument("--output", type=Path, help="output .bin path (default: Tools/Output/)")
+    parser.add_argument("--skip-effects-check", action="store_true",
+                        help="pack even if the effect sources do not match Effects/selection.json")
     args = parser.parse_args()
 
     try:
+        if not args.skip_effects_check:
+            check_effects()
         version = args.version or project_version()
         filename = f"Ampero_Mini_firmware_{version.upper()}_{date.today():%Y%m%d}.bin"
         output = args.output or OUTPUT_DIR / filename

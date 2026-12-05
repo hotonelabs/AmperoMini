@@ -5,4 +5,5 @@ Drivers/** -text
 Components/** -text
 SDK/** -text
 Tools/**/*.bin binary
+Effects/**/*.bin binary
 Tools/*.cmd text eol=crlf

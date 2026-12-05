@@ -4,6 +4,7 @@
  */
 
 #include "effect_parameter_defaults.h"
+#include "custom_effects.h"
 
 const uint16_t FX1_Comprosso_ParaDefaultValue[] = {25, 50};
 const uint16_t FX1_Squeezer_ParaDefaultValue[] = {50, 50, 50, 50, 50, 50, 50};
@@ -735,5 +736,8 @@ const uint16_t algorithmParaAlgorCun2[MAX_ALGOR_NUM] ={
 
 uint16_t GetParaDefaultValue(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
 {
+	const CustomEffectInfo_t *ce = CustomEffectFind(algorType, algor);
+	if (ce != NULL)
+		return CustomEffectParamDefault(ce, ParaNum);
 	return (ParaDefaultValue[algorType][algor][ParaNum]);
 }

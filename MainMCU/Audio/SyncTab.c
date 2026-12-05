@@ -5,6 +5,7 @@
 
 #define APP_ASSERT_FILE "..\\..\\Drivers\\audio\\SyncTab.c"
 #include "SyncTab.h"
+#include "custom_effects.h"
 const uint8_t FX1_Comprosso_SyncTab[] = {0, 0};
 const uint8_t FX1_Squeezer_SyncTab[] = {0, 0, 0, 0, 0, 0, 0};
 const uint8_t FX1_Affinity_Boost_SyncTab[] = {0, 0, 0, 0};
@@ -775,6 +776,8 @@ const uint16_t *const *MaxValTab[MAX_ALGOR_NUM] = {
 
 uint8_t JudgeSyncProc(uint16_t algorType, uint16_t algor, uint16_t *SyncFlag)
 {
+	if (CustomEffectFind(algorType, algor) != NULL)
+		return 0;
 #line 796
 	_assert_(algorType < MAX_ALGOR_NUM);
 	_assert_(algor < algorithmParaAlgorCun1[algorType]);

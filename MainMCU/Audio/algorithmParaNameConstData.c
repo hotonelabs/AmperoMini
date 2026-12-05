@@ -5,6 +5,7 @@
 
 #define APP_ASSERT_FILE "..\\..\\Drivers\\audio\\algorithmParaNameConstData.c"
 #include "algorithmParaNameConstData.h"
+#include "custom_effects.h"
 uint32_t a=0;
 uint16_t b1 =0;
 const uint16_t algorithmParaAlgorCun[MAX_ALGOR_NUM] ={
@@ -47,6 +48,8 @@ uint16_t MCUParaValToADSPParaVal(uint16_t algorType,
 								uint8_t ParaNum, 
 								uint16_t val)
 {
+	if (CustomEffectFind(algorType, algor) != NULL)
+		return val;
 #line 55
 	_assert_(algorType < MAX_ALGOR_NUM);
 	_assert_(algor < algorithmParaAlgorCun[algorType]);
@@ -309,6 +312,9 @@ const GetParaName_t GetParaNameTab[]={
 
 const uint8_t *GetParaName(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
 {
+	const CustomEffectInfo_t *ce = CustomEffectFind(algorType, algor);
+	if (ce != NULL)
+		return CustomEffectParamName(ce, ParaNum);
 #line 335
 	_assert_(algorType < MAX_ALGOR_NUM);
 	_assert_(algor < algorithmParaAlgorCun[algorType]);
@@ -336,6 +342,9 @@ const GetPareNum_t GetPareNumTab[]={
 
 uint8_t GetPareNum(uint16_t algorType, uint16_t algor)
 {
+	const CustomEffectInfo_t *ce = CustomEffectFind(algorType, algor);
+	if (ce != NULL)
+		return ce->paramCount;
 #line 394
 	_assert_(algorType < MAX_ALGOR_NUM);
 	_assert_(algor < algorithmParaAlgorCun[algorType]);
@@ -366,6 +375,9 @@ const uint8_t *GetParaValDisplay(uint16_t algorType,
 								uint8_t ParaNum, 
 								uint32_t val)
 {
+	const CustomEffectInfo_t *ce = CustomEffectFind(algorType, algor);
+	if (ce != NULL)
+		return CustomEffectParamDisplay(ce, ParaNum, val);
 #line 457
 	_assert_(algorType < MAX_ALGOR_NUM);
 	_assert_(algor < algorithmParaAlgorCun[algorType]);
@@ -393,6 +405,8 @@ const GetParaMainVal_t GetParaMainValTab[]={
 
 uint32_t GetParaMainVal(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
 {
+	if (CustomEffectFind(algorType, algor) != NULL)
+		return 0;
 #line 516
 	_assert_(algorType < MAX_ALGOR_NUM);
 	_assert_(algor < algorithmParaAlgorCun[algorType]);
@@ -420,6 +434,9 @@ const GetParaMaxVal_t GetParaMaxValTab[]={
 
 uint32_t GetParaMaxVal(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
 {
+	const CustomEffectInfo_t *ce = CustomEffectFind(algorType, algor);
+	if (ce != NULL)
+		return CustomEffectParamMax(ce, ParaNum);
 #line 574
 	_assert_(algorType < MAX_ALGOR_NUM);
 	_assert_(algor < algorithmParaAlgorCun[algorType]);
@@ -447,6 +464,9 @@ const GetAlgorName_t GetAlgorNameTab[]={
 
 const uint8_t *GetAlgorName(uint16_t algorType, uint16_t algor)
 {
+	const CustomEffectInfo_t *ce = CustomEffectFind(algorType, algor);
+	if (ce != NULL)
+		return (const uint8_t *)ce->name;
 #line 631
 	_assert_(algorType < MAX_ALGOR_NUM);
 	_assert_(algor < algorithmParaAlgorCun[algorType]);
@@ -592,6 +612,8 @@ uint8_t JudgeStr(uint8_t *Str1, uint8_t *str2);
 
 uint8_t JudgeSync(uint16_t algorType, uint16_t algor)
 {
+	if (CustomEffectFind(algorType, algor) != NULL)
+		return 0xff;
 	const uint8_t *ParaName;
 	uint32_t ParaNum = GetPareNum(algorType, algor);
 

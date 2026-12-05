@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "Tools"))
 from convert_algor import (  # noqa: E402
-    LEGACY_SLOTS, PAYLOAD_START, TAG, TAG_OFFSET, TARGET_GROUP_ORDER, read_bin2c)
+    LEGACY_SLOTS, TAG, TARGET_GROUP_ORDER, read_bin2c)
 
 W = struct.Struct("<I")
 POOL_REF = re.compile(r"@ 0x([0-9a-f]+) <_binary_\w+_start(?:\+0x[0-9a-f]+)?>")
@@ -33,7 +33,10 @@ def cstr(blob, off):
 
 
 def parse(data):
-    if data[TAG_OFFSET:PAYLOAD_START] != TAG:
+    cur = 4
+    for _ in TARGET_GROUP_ORDER:  # the index grows when effects are appended
+        cur += 4 + W.unpack_from(data, cur)[0] * 8
+    if data[cur:cur + 4] != TAG:
         raise SystemExit("ADSP_Algor.c is not in the Ampero Mini layout")
     cur = 4
     for group in TARGET_GROUP_ORDER:
