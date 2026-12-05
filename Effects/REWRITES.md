@@ -1,18 +1,18 @@
 # 純正エフェクトの C 移植
 
-通常の差し替え対象 232 枠のうち 99 枠に C 版があり、133 枠が未移植です。
+通常の差し替え対象 232 枠のうち 150 枠に C 版があり、82 枠が未移植です。
 IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキャプチャを扱う専用枠です。
 
 | グループ | 移植済み | 対象 |
 |---|---:|---:|
 | NR | 2 | 2 |
-| FX1 | 29 | 55 |
-| FX2_DRV | 29 | 55 |
-| AMP | 12 | 55 |
+| FX1 | 40 | 55 |
+| FX2_DRV | 40 | 55 |
+| AMP | 20 | 55 |
 | EQ | 7 | 7 |
-| FX3_MOD | 13 | 30 |
-| DLY | 5 | 17 |
-| REVB | 2 | 11 |
+| FX3_MOD | 22 | 30 |
+| DLY | 8 | 17 |
+| REVB | 11 | 11 |
 
 ## ビルドで選ぶ
 
@@ -29,8 +29,16 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "8": "custom:tweedprince_amp",
       "9": "custom:blackprince_amp",
       "12": "custom:emperordrive_amp",
+      "14": "custom:marshell45_amp",
+      "15": "custom:marshell45plus_amp",
+      "16": "custom:marshell45jump_amp",
+      "17": "custom:marshell50_amp",
+      "18": "custom:marshell50plus_amp",
       "19": "custom:marshell50jump",
       "20": "custom:hotkittydrive_amp",
+      "21": "custom:messeiicplus1_amp",
+      "22": "custom:messeiicplus2_amp",
+      "23": "custom:messeiicplus3_amp",
       "29": "custom:marshell900_amp",
       "41": "custom:tangeriner100_amp",
       "47": "custom:alchemypre_amp",
@@ -43,12 +51,19 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
     "replace": {
       "2": "custom:affinityboost_fx1",
       "3": "custom:fetbooster_fx1",
+      "4": "custom:enhancer_fx1",
       "5": "custom:smartgate_fx1",
       "6": "custom:fastgate_fx1",
       "7": "custom:acsim_fx1",
+      "13": "custom:cleanocta_fx1",
+      "15": "custom:teleline_fx1",
+      "16": "custom:satisfaction_fx1",
       "17": "custom:pathfilter_fx1",
+      "18": "custom:bitkrusher_fx1",
       "19": "custom:ringmod_fx1",
+      "21": "custom:greendrive_fx1",
       "22": "custom:superdrive_fx1",
+      "23": "custom:screamood_fx1",
       "24": "custom:zengarden_fx1",
       "25": "custom:bigpie_fx1",
       "26": "custom:facefuzz_fx1",
@@ -61,7 +76,9 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "34": "custom:magict_fx1",
       "35": "custom:bluesbutter_fx1",
       "36": "custom:drblues_fx1",
+      "37": "custom:aozorachorus_fx1",
       "39": "custom:liquidc_fx1",
+      "40": "custom:choruiumb_fx1",
       "42": "custom:jetter_fx1",
       "43": "custom:jetterb_fx1",
       "44": "custom:pulser_fx1",
@@ -69,12 +86,42 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "47": "custom:greenphaser_fx1",
       "48": "custom:revolver_fx1",
       "49": "custom:helicopter_fx1",
-      "51": "custom:sweller_fx1"
+      "50": "custom:customtrem_fx1",
+      "51": "custom:sweller_fx1",
+      "52": "custom:gatedboost_fx1"
+    }
+  },
+  "FX3_MOD": {
+    "replace": {
+      "0": "custom:aozorachorus_fx3_mod",
+      "2": "custom:liquidc_fx3_mod",
+      "3": "custom:choruiumb_fx3_mod",
+      "5": "custom:jetter_fx3_mod",
+      "6": "custom:jetterb_fx3_mod",
+      "7": "custom:jettern_fx3_mod",
+      "9": "custom:pulser_fx3_mod",
+      "11": "custom:shivert_fx3_mod",
+      "12": "custom:phaser90_fx3_mod",
+      "13": "custom:greenphaser_fx3_mod",
+      "14": "custom:revolver_fx3_mod",
+      "15": "custom:helicopter_fx3_mod",
+      "16": "custom:customtrem_fx3_mod",
+      "17": "custom:acousticrefiner_fx3_mod",
+      "18": "custom:acsim_fx3_mod",
+      "21": "custom:cleanocta_fx3_mod",
+      "23": "custom:teleline_fx3_mod",
+      "24": "custom:satisfaction_fx3_mod",
+      "25": "custom:pathfilter_fx3_mod",
+      "26": "custom:bitkrusher_fx3_mod",
+      "27": "custom:ringmod_fx3_mod",
+      "28": "custom:sweller_fx3_mod"
     }
   },
   "FX2_DRV": {
     "replace": {
+      "0": "custom:greendrive_fx2_drv",
       "1": "custom:superdrive_fx2_drv",
+      "2": "custom:screamood_fx2_drv",
       "3": "custom:zengarden_fx2_drv",
       "4": "custom:bigpie_fx2_drv",
       "5": "custom:facefuzz_fx2_drv",
@@ -89,12 +136,19 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "15": "custom:drblues_fx2_drv",
       "18": "custom:affinityboost_fx2_drv",
       "19": "custom:fetbooster_fx2_drv",
+      "20": "custom:enhancer_fx2_drv",
       "21": "custom:smartgate_fx2_drv",
       "22": "custom:fastgate_fx2_drv",
       "23": "custom:acsim_fx2_drv",
+      "29": "custom:cleanocta_fx2_drv",
+      "31": "custom:teleline_fx2_drv",
+      "32": "custom:satisfaction_fx2_drv",
       "33": "custom:pathfilter_fx2_drv",
+      "34": "custom:bitkrusher_fx2_drv",
       "35": "custom:ringmod_fx2_drv",
+      "37": "custom:aozorachorus_fx2_drv",
       "39": "custom:liquidc_fx2_drv",
+      "40": "custom:choruiumb_fx2_drv",
       "42": "custom:jetter_fx2_drv",
       "43": "custom:jetterb_fx2_drv",
       "44": "custom:pulser_fx2_drv",
@@ -102,33 +156,36 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "47": "custom:greenphaser_fx2_drv",
       "48": "custom:revolver_fx2_drv",
       "49": "custom:helicopter_fx2_drv",
-      "51": "custom:sweller_fx2_drv"
+      "50": "custom:customtrem_fx2_drv",
+      "51": "custom:sweller_fx2_drv",
+      "52": "custom:gatedboost_fx2_drv"
     }
   },
   "DLY": {
     "replace": {
+      "0": "custom:sweetie",
+      "1": "custom:recaller",
       "2": "custom:pure_eko",
       "3": "custom:analog_eko",
       "5": "custom:tube_eko",
       "6": "custom:backmask",
+      "7": "custom:ping_pong",
       "9": "custom:slapback"
     }
   },
-  "FX3_MOD": {
+  "REVB": {
     "replace": {
-      "2": "custom:liquidc_fx3_mod",
-      "5": "custom:jetter_fx3_mod",
-      "6": "custom:jetterb_fx3_mod",
-      "7": "custom:jettern_fx3_mod",
-      "9": "custom:pulser_fx3_mod",
-      "12": "custom:phaser90_fx3_mod",
-      "13": "custom:greenphaser_fx3_mod",
-      "14": "custom:revolver_fx3_mod",
-      "15": "custom:helicopter_fx3_mod",
-      "18": "custom:acsim_fx3_mod",
-      "25": "custom:pathfilter_fx3_mod",
-      "27": "custom:ringmod_fx3_mod",
-      "28": "custom:sweller_fx3_mod"
+      "0": "custom:room_reverb",
+      "1": "custom:hall_reverb",
+      "2": "custom:church_reverb",
+      "3": "custom:plate_reverb",
+      "4": "custom:spring_reverb",
+      "5": "custom:izumi_reverb",
+      "6": "custom:northstar_reverb",
+      "7": "custom:oceandeep_reverb",
+      "8": "custom:sweetspace_reverb",
+      "9": "custom:shimmer_reverb",
+      "10": "custom:cloud_reverb"
     }
   },
   "EQ": {
@@ -140,12 +197,6 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "4": "custom:paraeq_eq",
       "5": "custom:graphiceq_eq",
       "6": "custom:veq_eq"
-    }
-  },
-  "REVB": {
-    "replace": {
-      "8": "custom:sweetspace_reverb",
-      "10": "custom:cloud_reverb"
     }
   },
   "NR": {
