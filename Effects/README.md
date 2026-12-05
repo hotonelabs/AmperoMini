@@ -160,3 +160,5 @@ reproduces the stock `ADSP_Algor.c` byte for byte. `"optimize": true` in `select
 software double-precision library routines inside stock effects with Cortex-M7 FPU instructions, using the
 patch list in `stock/softfloat_patches.json` (made by `Tools/effects/softfloat_patch.py report --write`; only
 effects whose emulated output stays bit-identical are listed).
+
+他の C 移植済みエフェクトと、まとめて DSP ビルドに組み込む設定は [純正エフェクトの C 移植](REWRITES.md) を参照してください。

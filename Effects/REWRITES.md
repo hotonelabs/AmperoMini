@@ -1,0 +1,172 @@
+# 純正エフェクトの C 移植
+
+通常の差し替え対象 232 枠のうち 99 枠に C 版があり、133 枠が未移植です。
+IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキャプチャを扱う専用枠です。
+
+| グループ | 移植済み | 対象 |
+|---|---:|---:|
+| NR | 2 | 2 |
+| FX1 | 29 | 55 |
+| FX2_DRV | 29 | 55 |
+| AMP | 12 | 55 |
+| EQ | 7 | 7 |
+| FX3_MOD | 13 | 30 |
+| DLY | 5 | 17 |
+| REVB | 2 | 11 |
+
+## ビルドで選ぶ
+
+`Effects/selection.json` のグループごとの `replace` に必要な行を追加し、
+`python Tools/effects/build_effects.py` を実行します。以下を丸ごと使うと移植済みの全枠を選択できます。
+`effect.json` の `rewrite_of` で純正枠を指定するため、表示名、ノブ定義、プリセット ID は純正の設定を使います。
+リポジトリの既定設定では純正バイナリを使います。
+
+```json
+{
+  "AMP": {
+    "replace": {
+      "5": "custom:emperorclean_amp",
+      "8": "custom:tweedprince_amp",
+      "9": "custom:blackprince_amp",
+      "12": "custom:emperordrive_amp",
+      "19": "custom:marshell50jump",
+      "20": "custom:hotkittydrive_amp",
+      "29": "custom:marshell900_amp",
+      "41": "custom:tangeriner100_amp",
+      "47": "custom:alchemypre_amp",
+      "49": "custom:ampagefilp_amp",
+      "50": "custom:voxybass_amp",
+      "51": "custom:messebass400_amp"
+    }
+  },
+  "FX1": {
+    "replace": {
+      "2": "custom:affinityboost_fx1",
+      "3": "custom:fetbooster_fx1",
+      "5": "custom:smartgate_fx1",
+      "6": "custom:fastgate_fx1",
+      "7": "custom:acsim_fx1",
+      "17": "custom:pathfilter_fx1",
+      "19": "custom:ringmod_fx1",
+      "22": "custom:superdrive_fx1",
+      "24": "custom:zengarden_fx1",
+      "25": "custom:bigpie_fx1",
+      "26": "custom:facefuzz_fx1",
+      "27": "custom:bendfuzz_fx1",
+      "29": "custom:smoothdist_fx1",
+      "30": "custom:governor_fx1",
+      "31": "custom:crunchist_fx1",
+      "32": "custom:basscrusher_fx1",
+      "33": "custom:solidsteel_fx1",
+      "34": "custom:magict_fx1",
+      "35": "custom:bluesbutter_fx1",
+      "36": "custom:drblues_fx1",
+      "39": "custom:liquidc_fx1",
+      "42": "custom:jetter_fx1",
+      "43": "custom:jetterb_fx1",
+      "44": "custom:pulser_fx1",
+      "46": "custom:phaser90_fx1",
+      "47": "custom:greenphaser_fx1",
+      "48": "custom:revolver_fx1",
+      "49": "custom:helicopter_fx1",
+      "51": "custom:sweller_fx1"
+    }
+  },
+  "FX2_DRV": {
+    "replace": {
+      "1": "custom:superdrive_fx2_drv",
+      "3": "custom:zengarden_fx2_drv",
+      "4": "custom:bigpie_fx2_drv",
+      "5": "custom:facefuzz_fx2_drv",
+      "6": "custom:bendfuzz_fx2_drv",
+      "8": "custom:smoothdist_fx2_drv",
+      "9": "custom:governor_fx2_drv",
+      "10": "custom:crunchist_fx2_drv",
+      "11": "custom:basscrusher_fx2_drv",
+      "12": "custom:solidsteel_fx2_drv",
+      "13": "custom:magict_fx2_drv",
+      "14": "custom:bluesbutter_fx2_drv",
+      "15": "custom:drblues_fx2_drv",
+      "18": "custom:affinityboost_fx2_drv",
+      "19": "custom:fetbooster_fx2_drv",
+      "21": "custom:smartgate_fx2_drv",
+      "22": "custom:fastgate_fx2_drv",
+      "23": "custom:acsim_fx2_drv",
+      "33": "custom:pathfilter_fx2_drv",
+      "35": "custom:ringmod_fx2_drv",
+      "39": "custom:liquidc_fx2_drv",
+      "42": "custom:jetter_fx2_drv",
+      "43": "custom:jetterb_fx2_drv",
+      "44": "custom:pulser_fx2_drv",
+      "46": "custom:phaser90_fx2_drv",
+      "47": "custom:greenphaser_fx2_drv",
+      "48": "custom:revolver_fx2_drv",
+      "49": "custom:helicopter_fx2_drv",
+      "51": "custom:sweller_fx2_drv"
+    }
+  },
+  "DLY": {
+    "replace": {
+      "2": "custom:pure_eko",
+      "3": "custom:analog_eko",
+      "5": "custom:tube_eko",
+      "6": "custom:backmask",
+      "9": "custom:slapback"
+    }
+  },
+  "FX3_MOD": {
+    "replace": {
+      "2": "custom:liquidc_fx3_mod",
+      "5": "custom:jetter_fx3_mod",
+      "6": "custom:jetterb_fx3_mod",
+      "7": "custom:jettern_fx3_mod",
+      "9": "custom:pulser_fx3_mod",
+      "12": "custom:phaser90_fx3_mod",
+      "13": "custom:greenphaser_fx3_mod",
+      "14": "custom:revolver_fx3_mod",
+      "15": "custom:helicopter_fx3_mod",
+      "18": "custom:acsim_fx3_mod",
+      "25": "custom:pathfilter_fx3_mod",
+      "27": "custom:ringmod_fx3_mod",
+      "28": "custom:sweller_fx3_mod"
+    }
+  },
+  "EQ": {
+    "replace": {
+      "0": "custom:guitareq1_eq",
+      "1": "custom:guitareq2_eq",
+      "2": "custom:basseq1_eq",
+      "3": "custom:basseq2_eq",
+      "4": "custom:paraeq_eq",
+      "5": "custom:graphiceq_eq",
+      "6": "custom:veq_eq"
+    }
+  },
+  "REVB": {
+    "replace": {
+      "8": "custom:sweetspace_reverb",
+      "10": "custom:cloud_reverb"
+    }
+  },
+  "NR": {
+    "replace": {
+      "0": "custom:smartgate_nr",
+      "1": "custom:fastgate_nr"
+    }
+  }
+}
+```
+
+## 検証
+
+LLVM 19.1.7 と Unicorn で確認しました。テストは音声出力をバイト列にして比較します。
+モデルに応じて、ノブの変更、タップテンポ、バイパス、テール、無音、再初期化を含みます。
+実機動作と実時間性能は未計測です。新規移植では演算順序の維持を優先しました。
+
+```sh
+python -m unittest discover -s Tools/tests
+python Tools/effects/build_effects.py --check
+```
+
+生成された C ソースのアドレス注記は純正バイナリ内の対応箇所です。
+C ソースを再生成するスクリプトは `Tools/effects/regenerate_*.py` にあります。

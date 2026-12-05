@@ -57,7 +57,13 @@ COST = {"vdiv": 14, "vsqrt": 14, "sdiv": 6, "udiv": 6, "bl": 2, "blx": 2, "bx": 
 def default_knobs():
     """{group: [[values for each slot]]} from effect_parameter_defaults.c."""
     text = DEFAULTS_C.read_text(encoding="utf-8", errors="replace")
-    arrays = {m[1]: [int(v, 0) for v in re.findall(r"0x[0-9A-Fa-f]+|\d+", m[2])]
+
+    def knob_value(field):
+        # Delay defaults are expressed as displayed milliseconds minus the UI offset.
+        value, _, offset = field.partition("-")
+        return int(value.strip(), 0) - int(offset.strip() or "0", 0)
+
+    arrays = {m[1]: [knob_value(field) for field in m[2].split(",") if field.strip()]
               for m in re.finditer(r"const uint16_t (\w+)\[\]\s*=\s*\{([^}]*)\}", text)}
     tables = {}
     for m in re.finditer(r"const uint16_t\s*\*\s*const\s+(\w+)\[\]\s*=\s*\{([^}]*)\}", text):
