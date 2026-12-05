@@ -1,13 +1,13 @@
 # 純正エフェクトの C 移植
 
-通常の差し替え対象 232 枠のうち 150 枠に C 版があり、82 枠が未移植です。
+通常の差し替え対象 232 枠のうち 154 枠に C 版があり、78 枠が未移植です。
 IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキャプチャを扱う専用枠です。
 
 | グループ | 移植済み | 対象 |
 |---|---:|---:|
 | NR | 2 | 2 |
-| FX1 | 40 | 55 |
-| FX2_DRV | 40 | 55 |
+| FX1 | 42 | 55 |
+| FX2_DRV | 42 | 55 |
 | AMP | 20 | 55 |
 | EQ | 7 | 7 |
 | FX3_MOD | 22 | 30 |
@@ -49,6 +49,8 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
   },
   "FX1": {
     "replace": {
+      "0": "custom:comprosso_fx1",
+      "1": "custom:squeezer_fx1",
       "2": "custom:affinityboost_fx1",
       "3": "custom:fetbooster_fx1",
       "4": "custom:enhancer_fx1",
@@ -134,6 +136,8 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "13": "custom:magict_fx2_drv",
       "14": "custom:bluesbutter_fx2_drv",
       "15": "custom:drblues_fx2_drv",
+      "16": "custom:comprosso_fx2_drv",
+      "17": "custom:squeezer_fx2_drv",
       "18": "custom:affinityboost_fx2_drv",
       "19": "custom:fetbooster_fx2_drv",
       "20": "custom:enhancer_fx2_drv",
