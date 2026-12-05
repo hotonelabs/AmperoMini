@@ -43,6 +43,9 @@ def immediate(operand):
     if ', lsr #' in operand:
         register, shift = operand.split(', lsr #')
         return f'((uint32_t){register} >> {shift})'
+    if ', asr #' in operand:
+        register, shift = operand.split(', asr #')
+        return f'((uint32_t)((int32_t){register} >> {shift}))'
     return operand
 
 

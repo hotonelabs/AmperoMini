@@ -115,10 +115,16 @@ def float_rows(name, rows):
     return f'static const float {name}[] = {{\n{body}}};\n'
 
 
+def word_rows(name, words):
+    encoded = [f'{word:#010x}u' for word in words]
+    body = ''.join('    ' + ', '.join(encoded[i:i + 8]) + ',\n' for i in range(0, len(encoded), 8))
+    return f'static const uint32_t {name}[] = {{\n{body}}};\n'
+
+
 def generate(name, source_slot, fx2_slot, table, end, digest, *,
              lut_words=256, state_words=64, fx3_slot=None, group='FX1', filename='fuzz.c',
              stack_words=0, stack_type='float', init_end=None, calls=None, params=None,
-             stack_args=None, helpers=None, extra_tables=(), header=None, tail_calls=None):
+             stack_args=None, init_args=None, helpers=None, extra_tables=(), word_tables=(), header=None, tail_calls=None):
     params = params or [('Fuzz', 100, 80), ('Volume', 100, 40)]
     calls = dict(calls or {})
     helpers = helpers or {}
@@ -142,6 +148,11 @@ def generate(name, source_slot, fx2_slot, table, end, digest, *,
         float_rows(label, struct.unpack_from(f'<{words}f', image, start - base))
         for label, start, words in tables
     )
+    table_code += ''.join(
+        word_rows(label, struct.unpack_from(f'<{words}I', image, start - base))
+        for label, start, words in word_tables
+    )
+    tables.extend(word_tables)
 
     def literal(address):
         value, = struct.unpack_from('<I', image, address - base)
@@ -174,7 +185,7 @@ def generate(name, source_slot, fx2_slot, table, end, digest, *,
                         str(binary), str(elf)], check=True)
         init_decls, init_body = c_function_body(
             reachable_code(elf, init & ~1, init_end or (process & ~1), {}, base, tail_calls),
-            calls, literal, fword, tail_calls=tail_calls,
+            calls, literal, fword, init_args, tail_calls=tail_calls,
         )
         process_decls, process_body = c_function_body(
             reachable_code(elf, process & ~1, end, {}, base, tail_calls),

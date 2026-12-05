@@ -1,0 +1,51 @@
+"""Regenerate additional stock chorus, vibrato, pitch and acoustic effects."""
+
+from regenerate_fuzz import generate
+from regenerate_modulation import ARCSINE, CLEAR, HEADER, SINE, rate_curve, stack_controls
+
+
+def regenerate():
+    generate('ShiverT', 11, None, 0x411D4, 0x40CD6,
+             '71e670a29b49d52a21ec567b8d373a25c0d316b29cf951a3a1fbf983879b872b',
+             group='FX3_MOD', filename='shiver_t.c', lut_words=1, state_words=512,
+             calls={0x405EC: SINE}, tail_calls={0x404B2: CLEAR}, header=HEADER,
+             stack_args={**stack_controls('r11', 'r1', 112),
+                         'r0, [sp, #0x38]': 'r0 = (uintptr_t)data;'},
+             extra_tables=rate_curve(0x40DD4),
+             params=[('Sens', 100, 50), ('Rate', 100, 10), ('Output', 100, 50), ('Sync', 1, 0)])
+    generate('AcousticRefiner', 17, None, 0x40C00, 0x40B9A,
+             '86935b735e653541a28b6d5fb4e6cdfef52b06f8452c4da4aa5a3897dccca063',
+             group='FX3_MOD', filename='acoustic_refiner.c', lut_words=2146, state_words=66,
+             stack_words=6, stack_type='uintptr_t', calls={0x40496: CLEAR}, tail_calls={0x40496: CLEAR},
+             stack_args={'r0, [sp, #0x4c]': 'r0 = (uintptr_t)on;',
+                         'r0, [sp, #0x18]': 'r0 = (uintptr_t)data;'},
+             params=[('Shape', 100, 50)])
+
+    chorus_calls = {0x238B2: CLEAR, 0x23B18: SINE, 0x239EC: ARCSINE}
+    generate('AozoraChorus', 37, 37, 0x24E3C, 0x2499C,
+             '8cefc0d766889f75cbf84aa55f567ebea8185b7af07ca059ad9840f44dd1d937',
+             filename='aozora_chorus.c', fx3_slot=0, lut_words=1, state_words=704,
+             calls=chorus_calls, header=HEADER, stack_args=stack_controls('r10', 'r3', 104),
+             extra_tables=rate_curve(0x24A3C),
+             params=[('Depth', 100, 70), ('Rate', 100, 20), ('Tone', 100, 50), ('Sync', 1, 0)])
+    generate('ChoruiumB', 40, 40, 0x2494C, 0x244BC,
+             '88d43b5ae38dad78b0090f9cea862c21724c04eea561a7b111e71578e220de13',
+             filename='choruium_b.c', fx3_slot=3, lut_words=1, state_words=704,
+             calls=chorus_calls, header=HEADER,
+             stack_args={**stack_controls('r10', 'r3', 104),
+                         'r0, [sp, #0x30]': 'r0 = (uintptr_t)data;'},
+             extra_tables=rate_curve(0x2454C),
+             params=[('Depth', 100, 60), ('Rate', 100, 30), ('E.Level', 100, 80), ('Sync', 1, 0)])
+    generate('CleanOcta', 13, 29, 0x23E34, 0x23DA8,
+             'e27dfbf4b3c04ec75429eb8a95bab20dfff74128b264762d363fb8a92af27059',
+             filename='clean_octa.c', fx3_slot=21, lut_words=1, state_words=40,
+             calls={0x238B2: CLEAR}, word_tables=[('pitch_window', 0x23E44, 258)],
+             stack_args={'r0, [sp, #0x3c]': 'r0 = (uintptr_t)on;',
+                         'r0, [sp, #0x8]': 'r0 = (uintptr_t)data;',
+                         'r12, [sp, #0xc]': 'r12 = count;',
+                         'r0, [sp, #0xc]': 'r0 = count;'},
+             params=[('Low Oct', 100, 50), ('High Oct', 100, 50), ('Dry', 100, 50)])
+
+
+if __name__ == '__main__':
+    regenerate()

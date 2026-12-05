@@ -54,7 +54,7 @@ APPENDABLE = {"NR", "EQ", "FX3_MOD", "DLY", "REVB"}
 REPLACEABLE = set(GROUP_NUM) - {"IR_CAB"}
 # SDRAM blocks the DSP firmware reserves per group (memory_layout.c), for long buffers.
 SDRAM_REGION = {"FX1": "FX1_MEMORY", "FX2_DRV": "FX2_DRV_MEMORY", "AMP": "AMP_MEMORY",
-                "DLY": "DLAY_MEMORY", "REVB": "REVB_MEMORY"}
+                "FX3_MOD": "FX3_MOD_MEMORY", "DLY": "DLAY_MEMORY", "REVB": "REVB_MEMORY"}
 CUSTOM_ENCODE_BASE = 0x0E00
 MAX_PARAMS = 11
 # Rewrites keep the stock MCU table and can use every parameter in the DSP ABI.
