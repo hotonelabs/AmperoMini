@@ -34,6 +34,8 @@ static float ir_spectrum[CABINET_IR_PARTITION_COUNT][CABINET_IR_FFT_POINTS];
 static float spectrum_accumulator[CABINET_IR_FFT_POINTS];
 static float time_frame[CABINET_IR_FFT_POINTS];
 static float time_output[CABINET_IR_FFT_POINTS];
+/* IR 载入专用，避免被音频处理抢占时改写。 / Used only while loading the IR, so audio processing cannot overwrite it. */
+static float ir_load_frame[CABINET_IR_FFT_POINTS];
 static uint32_t ring_head;
 
 static arm_rfft_fast_instance_f32 real_fft;
@@ -352,14 +354,26 @@ void AllFiterInit(__IO uint16_t *knob, int flag)
         gainTrebleOld = gainTreble;
     }
 
-    calcLowCutFilterCoeff();
-    calcHiCutFilterCoeff();
+    /*
+     * 低切/高切系数只依赖 knobLowCutOld/knobHiCutOld，旋钮变化时已在处理函数中重算，
+     * 因此仅在完整初始化时计算，避免每帧重复的三角函数运算。
+     * The low/high cut coefficients depend only on knobLowCutOld/knobHiCutOld and are
+     * recalculated in the process function when those knobs change, so compute them here
+     * only on full initialization to avoid repeating trigonometry every frame.
+     */
+    if (flag)
+    {
+        calcLowCutFilterCoeff();
+        calcHiCutFilterCoeff();
+    }
 }
 
 void XYZ_Filter(float *inOutData, __IO uint16_t *knob)
 {
     if (knob[0] != 0)
     {
+        const float trebleOutputGain = 1.f - (knob[4] / 2550.f);
+
         for (uint16_t cnt = 0; cnt < CABINET_IR_FRAME_SAMPLES; cnt++)
         {
             xBass[0] = inOutData[cnt];
@@ -372,7 +386,7 @@ void XYZ_Filter(float *inOutData, __IO uint16_t *knob)
 
             xTreble[0] = inOutData[cnt];
             SecondOrderFilterVA(numTreble, denTreble, xTreble, yTreble);
-            inOutData[cnt] = yTreble[0] * (1.f - (knob[4] / 2550.f));
+            inOutData[cnt] = yTreble[0] * trebleOutputGain;
         }
     }
 }
@@ -444,13 +458,13 @@ void LoadIR_File(__IO uint16_t *knob)
     EnsureRealFftReady();
     for (int i = 0; i < CABINET_IR_PARTITION_COUNT; i++)
     {
-        memset(time_frame, 0, sizeof(time_frame));
+        memset(ir_load_frame, 0, sizeof(ir_load_frame));
         for (int j = 0; j < CABINET_IR_FRAME_SAMPLES; j++)
         {
-            time_frame[j] = IR_wav_data[i * CABINET_IR_FRAME_SAMPLES + j] * CABINET_IR_Q23_SCALE;
+            ir_load_frame[j] = IR_wav_data[i * CABINET_IR_FRAME_SAMPLES + j] * CABINET_IR_Q23_SCALE;
         }
         /* arm_rfft_fast_f32 会改写输入缓冲区。 / arm_rfft_fast_f32 overwrites its input buffer. */
-        arm_rfft_fast_f32(&real_fft, time_frame, ir_spectrum[i], 0);
+        arm_rfft_fast_f32(&real_fft, ir_load_frame, ir_spectrum[i], 0);
     }
 
   AllFiterInit(knob, 1);
@@ -515,20 +529,20 @@ uint16_t *extParam)
 
         XYZ_Filter(MIC_output, knob);
 
+        if (knobLowCutOld != knobLowCut)
+        {
+            knobLowCutOld = knobLowCut;
+            calcLowCutFilterCoeff();
+        }
+        if (knobHiCutOld != knobHiCut)
+        {
+            knobHiCutOld = knobHiCut;
+            calcHiCutFilterCoeff();
+        }
+
         for (size_t i = 0; i < CABINET_IR_FRAME_SAMPLES; i++)
         {
-        	float limited_sample = Limit(MIC_output[i]*knobGainOld*0.27f, 2.7549f);
-
-            if (knobLowCutOld != knobLowCut) 
-            {
-                knobLowCutOld = knobLowCut;
-                calcLowCutFilterCoeff();
-            }
-            if (knobHiCutOld != knobHiCut) 
-            {
-                knobHiCutOld = knobHiCut;
-                calcHiCutFilterCoeff();
-            }
+            float limited_sample = Limit(MIC_output[i]*knobGainOld*0.27f, 2.7549f);
 
             if(knobHiCutOld > 20000)
                 yLP[0] = limited_sample;
