@@ -247,8 +247,25 @@ def parse_ref(ref, where):
     return value
 
 
-def plan_slots():
-    """Return {group: [slot, ...]} where slot is ("stock", entry) or ("custom", id)."""
+def selected_effect(ref, where, original, metas):
+    effect_id = parse_ref(ref, where)
+    if effect_id not in metas:
+        metas[effect_id] = load_custom(effect_id)
+    meta = metas[effect_id]
+    if "rewrite_of" not in meta:
+        return ("custom", effect_id)
+    if original is None or meta["rewrite_of"] != original["file"]:
+        raise BuildError(f"{where}: custom:{effect_id} can only replace its stock file "
+                         f"{meta['rewrite_of']!r}")
+    if meta["name"] != original["name"]:
+        raise BuildError(f"{where}: custom:{effect_id} must keep the stock name {original['name']!r}")
+    return ("rewrite", effect_id)
+
+
+def plan_slots(metas=None):
+    """Return slots as ("stock", manifest entry), ("custom", id), or ("rewrite", id)."""
+    if metas is None:
+        metas = {}
     manifest = json.loads((STOCK / "manifest.json").read_text(encoding="utf-8"))
     selection = json.loads(SELECTION.read_text(encoding="utf-8")) if SELECTION.exists() else {}
     unknown = set(selection) - set(GROUP_NUM) - {"_comment", "optimize"}
@@ -270,13 +287,13 @@ def plan_slots():
             slot = int(key)
             if group in CLONE_GROUPS and slot >= len(slots) - CLONE_SLOTS:
                 raise BuildError(f"{where}: slots {len(slots) - CLONE_SLOTS}+ are SoundClone slots")
-            slots[slot] = ("custom", parse_ref(ref, where))
+            slots[slot] = selected_effect(ref, where, manifest[group][slot], metas)
         appended = rules.get("append", [])
         if appended and group not in APPENDABLE:
             raise BuildError(f"selection.json {group}.append: only {sorted(APPENDABLE)} can grow "
                              "(FX1/FX2/AMP end in SoundClone slots); use replace instead")
         for i, ref in enumerate(appended):
-            slots.append(("custom", parse_ref(ref, f"selection.json {group}.append[{i}]")))
+            slots.append(selected_effect(ref, f"selection.json {group}.append[{i}]", None, metas))
         if len(slots) > 255:
             raise BuildError(f"{group}: at most 255 effects")
         plan[group] = slots
@@ -367,8 +384,8 @@ def write_if_changed(path, content, check, stale):
 
 def build(args):
     regions = memory_map()
-    plan = plan_slots()
-    metas = {ref: load_custom(ref) for slots in plan.values() for kind, ref in slots if kind == "custom"}
+    metas = {}
+    plan = plan_slots(metas)
     patch_table = optimize_table()
     optimized = 0
     blobs = {}
@@ -402,17 +419,24 @@ def build(args):
     write_if_changed(MCU_TABLE, mcu_table(plan, metas), args.check, stale)
 
     customs = sum(kind == "custom" for slots in plan.values() for kind, _ in slots)
+    rewrites = sum(kind == "rewrite" for slots in plan.values() for kind, _ in slots)
     if args.check and stale:
         raise BuildError("out of date, run build_effects.py: " + ", ".join(map(str, stale)))
-    print(f"{sum(map(len, plan.values()))} effects ({customs} custom, {optimized} optimized); "
+    print(f"{sum(map(len, plan.values()))} effects ({customs} custom, {rewrites} rewritten, {optimized} optimized); "
           + (f"updated {', '.join(map(str, stale))}" if stale else "outputs already up to date"))
 
 
 def list_slots(_args):
-    plan = plan_slots()
+    metas = {}
+    plan = plan_slots(metas)
     for group in GROUP_NUM:
         for slot, (kind, ref) in enumerate(plan[group]):
-            label = ref["name"] if kind == "stock" else f"custom:{ref}"
+            if kind == "stock":
+                label = ref["name"]
+            elif kind == "rewrite":
+                label = f"{metas[ref]['name']} (rewrite: custom:{ref})"
+            else:
+                label = f"custom:{ref}"
             print(f"{group:<8}{slot:>4}  {label}")
 
 

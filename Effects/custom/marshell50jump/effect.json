@@ -6,6 +6,7 @@
   "sources": [
     "marshell50jump.c"
   ],
+  "rewrite_of": "AMP/19_Marshell50Jump.bin",
   "params": [
     {
       "name": "Gain",

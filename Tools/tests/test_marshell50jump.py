@@ -1,4 +1,5 @@
-"""Experimental C transcription: exact audio and DSP package slot regression checks."""
+"""Verify the Cortex-M7 rewrite's audio and DSP slot against the stock firmware."""
+from argparse import Namespace
 import json
 import math
 from pathlib import Path
@@ -8,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from test_build_effects import parse_package
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'effects'))
 import build_effects as be
@@ -70,35 +72,40 @@ class Marshell50JumpTests(unittest.TestCase):
             self.assert_audio_equal(a, b)
             if not on:
                 self.assert_audio_equal(list(struct.unpack('<128f', struct.pack('<128f', *block))), b)
-        stock.init(self.defaults)
-        rewrite.init(self.defaults)
+        # Call init on the loaded effect to exercise the ring's own reset.
+        for effect in (stock, rewrite):
+            effect.set_knobs(self.defaults)
+            effect._call(effect.init_fn, (em.KNOB_ADDR, em.TAP_ADDR))
         for block in em.test_signal(4):
             self.assert_audio_equal(stock.process(block), rewrite.process(block))
 
-    def test_compiled_blob_can_replace_dsp_slot_19_in_memory(self):
-        # Research-only temporary selection. The production selection and MCU
-        # tables must stay stock until the performance/integration gates pass.
-        selection = Path(self.work.name) / 'selection.json'
-        selection.write_text(json.dumps({'AMP': {'replace': {'19': 'custom:marshell50jump'}}}))
-        with patch.object(be, 'SELECTION', selection):
-            plan = be.plan_slots()
-        blobs = {(g, i): (be.STOCK / ref['file']).read_bytes()
-                 for g, slots in plan.items() for i, (kind, ref) in enumerate(slots)
-                 if kind == 'stock'}
-        blobs['AMP', 19] = self.blob
-        package = be.build_package(plan, blobs)
-        cursor = 4
-        for group in be.TARGET_GROUP_ORDER:
-            count, = struct.unpack_from('<I', package, cursor)
-            cursor += 4
-            if group == 'AMP':
-                self.assertEqual(count, len(plan['AMP']))
-                offset, size = struct.unpack_from('<II', package, cursor + 19 * 8)
-                self.assertEqual(package[4 + offset:4 + offset + size], self.blob)
-                break
-            cursor += count * 8
-        else:
-            self.fail('AMP group missing')
+    def test_build_replaces_only_dsp_slot_19(self):
+        root = Path(self.work.name)
+        selection = root / 'selection.json'
+        algor = root / 'ADSP_Algor.c'
+        slots = (root / 'dsp_slots.h', root / 'mcu_slots.h')
+        table = root / 'custom_effects_table.h'
+        with patch.multiple(be, ROOT=root, SELECTION=selection, ALGOR_C=algor,
+                            SLOTS_H=slots, MCU_TABLE=table):
+            selection.write_text('{}', encoding='utf-8')
+            be.build(Namespace(check=False))
+            original_headers = [p.read_bytes() for p in (*slots, table)]
+            selection.write_text(json.dumps({'AMP': {'replace': {'19': 'custom:marshell50jump'}}}),
+                                 encoding='utf-8')
+            be.build(Namespace(check=False))
+            be.build(Namespace(check=True))
+
+        package = be.read_bin2c(algor)
+        counts, entries, _ = parse_package(package)
+        manifest = json.loads((be.STOCK / 'manifest.json').read_text(encoding='utf-8'))
+        for group, models in manifest.items():
+            self.assertEqual(counts[group], len(models))
+            for slot, model in enumerate(models):
+                offset, size = entries[group][slot]
+                blob = package[4 + offset:4 + offset + size]
+                expected = self.blob if (group, slot) == ('AMP', 19) else (be.STOCK / model['file']).read_bytes()
+                self.assertEqual(blob, expected, (group, slot))
+        self.assertEqual([p.read_bytes() for p in (*slots, table)], original_headers)
         self.assertEqual(be.blob_name(self.blob, be.LEGACY_SLOTS['AMP'][1]), 'Marshell50Jump')
         self.assertLessEqual(len(self.blob), 32 * 1024)
 

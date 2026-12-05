@@ -1,10 +1,11 @@
-/* Marshell50Jump: first C transcription of the stock calculation order.
+/* Marshell50Jump: C transcription with Cortex-M7 optimizations.
  * Address comments refer to stock ITCM instructions, not callable firmware.
  * No FMA, reassociation, or fast-math. See ANALYSIS.md for limitations. */
 #include "ampero_effect.h"
 #pragma clang fp contract(off)
 #include "stock_tables.h"
-static float state[290];
+#include "marshell50jump_dsp.h"
+static float state[0x348 / sizeof(float)];
 static inline uint32_t to_bits(float x) { union { float f; uint32_t u; } v={.f=x}; return v.u; }
 static inline float from_bits(uint32_t x) { union { float f; uint32_t u; } v={.u=x}; return v.f; }
 static inline void flags_sub(uint32_t a,uint32_t b,int*n,int*z,int*c,int*v) {uint32_t r=a-b;*n=(int32_t)r<0;*z=r==0;*c=a>=b;*v=((a^b)&(a^r))>>31;}
@@ -149,7 +150,9 @@ L32590: return; /* 0x32590: bx lr */
 }
 static void init(uint16_t *knob, uint16_t *tap) {
     (void)tap;
-    memcpy(state,initial_state,sizeof state);
+    memcpy(state, initial_state, sizeof state);
+    fir_reset(&fir_input);
+    fir_reset(&fir_output);
     float gain=stock_constants[(0x32b1c-0x3271c)/4+knob[0]];
     state[24/4]=gain*0.5f; state[32/4]=gain;
     state[64/4]=stock_constants[knob[1]];
@@ -169,9 +172,8 @@ static void process(float *data,uint16_t count,volatile uint16_t *knob,uint8_t *
 uintptr_t r0=0,r1=0,r2=0,r3=0,r4=0,r5=0,r6=0,r7=0,r8=0,r9=0,r10=0,r11=0,r12=0,sp=0;
 float s0=0,s1=0,s2=0,s3=0,s4=0,s5=0,s6=0,s7=0,s8=0,s9=0,s10=0,s11=0,s12=0,s13=0,s14=0,s15=0,s16=0,s17=0,s18=0,s19=0,s20=0,s21=0,s22=0,s23=0,s24=0,s25=0,s26=0,s27=0,s28=0,s29=0,s30=0,s31=0;
 int n=0,z=0,c=0,v=0,fn=0,fz=0,fc=0,fv=0;
-uint32_t stack[64]={0}; sp=(uintptr_t)stack;
-    *(uintptr_t*)(sp+0x9c)=(uintptr_t)data;
-    *(uintptr_t*)(sp+0xd0)=(uintptr_t)on;
+    float scratch[22];
+    sp = (uintptr_t)scratch;
     r0=(uintptr_t)data; r1=count; r2=(uintptr_t)knob; r10=count;
     flags_sub(count,0,&n,&z,&c,&v);
 L3163a: r12 = *(uint16_t*)(r2 + (0)); /* 0x3163a: ldrh.w r12, [r2] */
@@ -182,7 +184,7 @@ L31646: r0 = (uintptr_t)((const uint8_t*)stock_constants+2048); /* 0x31646: ldr 
 L31648: s1 = 5.000000e-01f; /* 0x31648: vmov.f32 s1, #5.000000e-01 */
 L3164c: s16 = 0x0.0p+0f; /* 0x3164c: vldr s16, [pc, #1016] */
 L31650: r3 = r3 + (r12 << 2); /* 0x31650: add.w r3, r3, r12, lsl #2 */
-L31654: r11 = *(uintptr_t*)(sp + (208)); /* 0x31654: ldr.w r11, [sp, #0xd0] */
+    r11 = (uintptr_t)on;
 L31658: r7 = 0x0; /* 0x31658: mov.w r7, #0x0 */
 L3165c: s0 = *(float*)(r3 + (0)); /* 0x3165c: vldr s0, [r3] */
 L31660: s1 = (s0 * s1); /* 0x31660: vmul.f32 s1, s0, s1 */
@@ -213,9 +215,7 @@ L316b6: s0 = (float)to_bits(s0); /* 0x316b6: vcvt.f32.u32 s0, s0 */
 L316ba: s0 = (s0 * s1); /* 0x316ba: vmul.f32 s0, s0, s1 */
 L316be: *(float*)(r8 + (52)) = s0; /* 0x316be: vstr s0, [r8, #52] */
 L316c2: ;
-L316c4: if (z || n!=v) { sp = sp + 0x5c; } /* 0x316c4: addle sp, #0x5c */
 L316c6: if (z || n!=v) { ; } /* 0x316c6: vpople {d8, d9, d10, d11, d12, d13, d14, d15} */
-L316ca: if (z || n!=v) { sp = sp + 0x10; } /* 0x316ca: addle sp, #0x10 */
 L316cc: if (z || n!=v) { return; } /* 0x316cc: pople.w {r4, r5, r6, r7, r8, r9, r10, r11, pc} */
 L316d0: s19 = 0x1.a36e2e0000000p-14f; /* 0x316d0: vldr s19, [pc, #888] */
 L316d4: s22 = 0x1.ffbc7c0000000p-1f; /* 0x316d4: vldr s22, [pc, #888] */
@@ -323,7 +323,7 @@ L31836: *(float*)(r8 + (56)) = s1; /* 0x31836: vstr s1, [r8, #56] */
 L3183a: r0 = *(uint8_t*)(r11 + (0)); /* 0x3183a: ldrb.w r0, [r11] */
 L3183e: flags_sub(r0, 0x0, &n,&z,&c,&v); /* 0x3183e: cmp r0, #0x0 */
 L31840: if (z) { goto L323c0; } /* 0x31840: beq.w 0x323c0 <_binary__workspace_AmperoMini_Effects_stock_AMP_19_Marshell50Jump_bin_start+0x23c0> */
-L31844: r0 = *(uintptr_t*)(sp + (156)); /* 0x31844: ldr r0, [sp, #0x9c] */
+    r0 = (uintptr_t)data;
 L31846: fn=(s4 < s6); fz=(s4 == s6); fc=(s4 >= s6); fv=0; /* 0x31846: vcmp.f32 s4, s6 */
 L3184a: r9 = r0 + (r7 << 2); /* 0x3184a: add.w r9, r0, r7, lsl #2 */
 L3184e: n=fn; z=fz; c=fc; v=fv; /* 0x3184e: vmrs APSR_nzcv, fpscr */
@@ -678,34 +678,7 @@ L31e12: flags_add(r5, 0x4, &n,&z,&c,&v); r5 = r5 + 0x4; /* 0x31e12: adds r5, r5,
 L31e14: flags_sub(r6, 0x1, &n,&z,&c,&v); r6 = r6 - 0x1; /* 0x31e14: subs r6, r6, #0x1 */
 L31e16: *(float*)r4 = s0; r4 += 4; /* 0x31e16: vstmia r4!, {s0} */
 L31e1a: if (!z) { goto L31db0; } /* 0x31e1a: bne 0x31db0 <_binary__workspace_AmperoMini_Effects_stock_AMP_19_Marshell50Jump_bin_start+0x1db0> */
-L31e1c: r1 = (uintptr_t)((uint8_t*)state+840); /* 0x31e1c: ldr r1, [pc, #0xb4] */
-L31e1e: r2 = 0x90; z=(r2==0); n=((int32_t)r2<0); /* 0x31e1e: movs r2, #0x90 */
-L31e20: s18 = s16; /* 0x31e20: vmov.f32 s18, s16 */
-L31e24: r5 = r1; /* 0x31e24: mov r5, r1 */
-L31e26: r0 = r5 + 0x10; /* 0x31e26: add.w r0, r5, #0x10 */
-L31e2a: memmove((void*)r0,(const void*)r1,r2); /* 0x31e2a: bl 0x300b2 <_binary__workspace_AmperoMini_Effects_stock_AMP_19_Marshell50Jump_bin_start+0xb2> */
-L31e2e: s0 = *(float*)(sp + (48)); /* 0x31e2e: vldr s0, [sp, #48] */
-L31e32: r4 = (uintptr_t)((const uint8_t*)stock_constants+2052); /* 0x31e32: ldr r4, [pc, #0xa4] */
-L31e34: r0 = 0x27; z=(r0==0); n=((int32_t)r0<0); /* 0x31e34: movs r0, #0x27 */
-L31e36: *(float*)(r5 + (12)) = s0; /* 0x31e36: vstr s0, [r5, #12] */
-L31e3a: s0 = *(float*)(sp + (52)); /* 0x31e3a: vldr s0, [sp, #52] */
-L31e3e: *(float*)(r5 + (8)) = s0; /* 0x31e3e: vstr s0, [r5, #8] */
-L31e42: s0 = *(float*)(sp + (56)); /* 0x31e42: vldr s0, [sp, #56] */
-L31e46: *(float*)(r5 + (4)) = s0; /* 0x31e46: vstr s0, [r5, #4] */
-L31e4a: s0 = *(float*)(sp + (60)); /* 0x31e4a: vldr s0, [sp, #60] */
-L31e4e: *(float*)(r5 + (0)) = s0; /* 0x31e4e: vstr s0, [r5] */
-L31e52: ; /* 0x31e52: nop  */
-L31e54: r2 = r5 + (r0 << 2); /* 0x31e54: add.w r2, r5, r0, lsl #2 */
-L31e58: r1 = r4 + (r0 << 2); /* 0x31e58: add.w r1, r4, r0, lsl #2 */
-L31e5c: s1 = *(float*)(r2 + (0)); /* 0x31e5c: vldr s1, [r2] */
-L31e60: s3 = *(float*)(r1 + (0)); /* 0x31e60: vldr s3, [r1] */
-L31e64: s0 = *(float*)(r2 + (-4)); /* 0x31e64: vldr s0, [r2, #-4] */
-L31e68: s2 = *(float*)(r1 + (-4)); /* 0x31e68: vldr s2, [r1, #-4] */
-L31e6c: s18 = s18 + (s3 * s1); /* 0x31e6c: vmla.f32 s18, s3, s1 */
-L31e70: flags_sub(r0, 0x2, &n,&z,&c,&v); r0 = r0 - 0x2; /* 0x31e70: subs r0, r0, #0x2 */
-L31e72: flags_sub(r0, 0xffffffff, &n,&z,&c,&v); /* 0x31e72: cmp.w r0, #0xffffffff */
-L31e76: s18 = s18 + (s2 * s0); /* 0x31e76: vmla.f32 s18, s2, s0 */
-L31e7a: if (!z && n==v) { goto L31e54; } /* 0x31e7a: bgt 0x31e54 <_binary__workspace_AmperoMini_Effects_stock_AMP_19_Marshell50Jump_bin_start+0x1e54> */
+    s18 = fir_push(&fir_input, (const float *)(sp + 48));
 L31e7c: r0 = (uintptr_t)((uint8_t*)state+544); /* 0x31e7c: ldr r0, [pc, #0x60] */
 L31e7e: s0 = 0x1.47ae140000000p-6f; /* 0x31e7e: vldr s0, [pc, #92] */
 L31e82: r2 = r0 - 0x20; /* 0x31e82: sub.w r2, r0, #0x20 */
@@ -822,33 +795,7 @@ L32060: *(float*)(r1 + (0)) = s0; /* 0x32060: vstr s0, [r1] */
 L32064: flags_add(r0, 0x1, &n,&z,&c,&v); r0 = r0 + 0x1; /* 0x32064: adds r0, r0, #0x1 */
 L32066: flags_sub(r0, 0x4, &n,&z,&c,&v); /* 0x32066: cmp r0, #0x4 */
 L32068: if (n!=v) { goto L31f98; } /* 0x32068: blt 0x31f98 <_binary__workspace_AmperoMini_Effects_stock_AMP_19_Marshell50Jump_bin_start+0x1f98> */
-L3206a: r1 = (uintptr_t)((uint8_t*)state+1000); /* 0x3206a: ldr r1, [pc, #0x2f8] */
-L3206c: r2 = 0x90; z=(r2==0); n=((int32_t)r2<0); /* 0x3206c: movs r2, #0x90 */
-L3206e: s29 = s16; /* 0x3206e: vmov.f32 s29, s16 */
-L32072: r5 = r1; /* 0x32072: mov r5, r1 */
-L32074: r0 = r5 + 0x10; /* 0x32074: add.w r0, r5, #0x10 */
-L32078: memmove((void*)r0,(const void*)r1,r2); /* 0x32078: bl 0x300b2 <_binary__workspace_AmperoMini_Effects_stock_AMP_19_Marshell50Jump_bin_start+0xb2> */
-L3207c: s0 = *(float*)(sp + (8)); /* 0x3207c: vldr s0, [sp, #8] */
-L32080: r0 = 0x27; z=(r0==0); n=((int32_t)r0<0); /* 0x32080: movs r0, #0x27 */
-L32082: *(float*)(r5 + (12)) = s0; /* 0x32082: vstr s0, [r5, #12] */
-L32086: s0 = *(float*)(sp + (12)); /* 0x32086: vldr s0, [sp, #12] */
-L3208a: *(float*)(r5 + (8)) = s0; /* 0x3208a: vstr s0, [r5, #8] */
-L3208e: s0 = *(float*)(sp + (16)); /* 0x3208e: vldr s0, [sp, #16] */
-L32092: *(float*)(r5 + (4)) = s0; /* 0x32092: vstr s0, [r5, #4] */
-L32096: s0 = *(float*)(sp + (20)); /* 0x32096: vldr s0, [sp, #20] */
-L3209a: *(float*)(r5 + (0)) = s0; /* 0x3209a: vstr s0, [r5] */
-L3209e: ; /* 0x3209e: nop  */
-L320a0: r1 = r4 + (r0 << 2); /* 0x320a0: add.w r1, r4, r0, lsl #2 */
-L320a4: r2 = r5 + (r0 << 2); /* 0x320a4: add.w r2, r5, r0, lsl #2 */
-L320a8: s1 = *(float*)(r1 + (0)); /* 0x320a8: vldr s1, [r1] */
-L320ac: s3 = *(float*)(r2 + (0)); /* 0x320ac: vldr s3, [r2] */
-L320b0: s0 = *(float*)(r1 + (-4)); /* 0x320b0: vldr s0, [r1, #-4] */
-L320b4: s2 = *(float*)(r2 + (-4)); /* 0x320b4: vldr s2, [r2, #-4] */
-L320b8: s29 = s29 + (s1 * s3); /* 0x320b8: vmla.f32 s29, s1, s3 */
-L320bc: flags_sub(r0, 0x2, &n,&z,&c,&v); r0 = r0 - 0x2; /* 0x320bc: subs r0, r0, #0x2 */
-L320be: flags_sub(r0, 0xffffffff, &n,&z,&c,&v); /* 0x320be: cmp.w r0, #0xffffffff */
-L320c2: s29 = s29 + (s0 * s2); /* 0x320c2: vmla.f32 s29, s0, s2 */
-L320c6: if (!z && n==v) { goto L320a0; } /* 0x320c6: bgt 0x320a0 <_binary__workspace_AmperoMini_Effects_stock_AMP_19_Marshell50Jump_bin_start+0x20a0> */
+    s29 = fir_push(&fir_output, (const float *)(sp + 8));
 L320c8: r0 = (uintptr_t)((uint8_t*)state+600); /* 0x320c8: ldr r0, [pc, #0x29c] */
 L320ca: *(float*)(r8 + (16)) = s18; /* 0x320ca: vstr s18, [r8, #16] */
 L320ce: r2 = r0 - 0x18; /* 0x320ce: sub.w r2, r0, #0x18 */
@@ -1044,9 +991,7 @@ L323bc: *(float*)(r9 + (4)) = s0; /* 0x323bc: vstr s0, [r9, #4] */
 L323c0: flags_add(r7, 0x2, &n,&z,&c,&v); r7 = r7 + 0x2; /* 0x323c0: adds r7, r7, #0x2 */
 L323c2: flags_sub(r7, r10, &n,&z,&c,&v); /* 0x323c2: cmp r7, r10 */
 L323c4: if (n!=v) { goto L316f0; } /* 0x323c4: blt.w 0x316f0 <_binary__workspace_AmperoMini_Effects_stock_AMP_19_Marshell50Jump_bin_start+0x16f0> */
-L323c8: sp = sp + 0x5c; /* 0x323c8: add sp, #0x5c */
 L323ca: ; /* 0x323ca: vpop {d8, d9, d10, d11, d12, d13, d14, d15} */
-L323ce: sp = sp + 0x10; /* 0x323ce: add sp, #0x10 */
 L323d0: return; /* 0x323d0: pop.w {r4, r5, r6, r7, r8, r9, r10, r11, pc} */
 }
 AMPERO_EFFECT(init,process);

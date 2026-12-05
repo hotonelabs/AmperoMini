@@ -2,8 +2,8 @@
 
 Run explicitly from a checkout with LLVM and Unicorn available. This overwrites
 only Effects/custom/marshell50jump/{marshell50jump.c,stock_tables.h,effect.json}.
-The transcription deliberately preserves the stock instruction order and branch
-structure; it is a correctness baseline, not a successful CPU optimization.
+The transcription keeps the stock floating-point calculation order. The FIR
+history and accumulation use hand-written C in marshell50jump_dsp.h.
 """
 import sys,re,struct,subprocess,json,tempfile,hashlib
 from pathlib import Path
@@ -47,6 +47,20 @@ def translate(rows,process):
   if process and (a<0x3163a or a in (0x31634,0x31638)):continue
   if process and 0x318ea<=a<0x31984:
    if a==0x318ea:result.append('L318ea: state[64/4]=state[60/4]; update_presence(knob[1]); goto L31984;')
+   continue
+  if process and a in (0x31654, 0x31844):
+   register, argument = {0x31654: ('r11', 'on'), 0x31844: ('r0', 'data')}[a]
+   result.append(f'    {register} = (uintptr_t){argument};')
+   continue
+  if process and a in (0x316c4, 0x316ca, 0x323c8, 0x323ce):
+   continue
+  if process and 0x31e1c <= a < 0x31e7c:
+   if a == 0x31e1c:
+    result.append('    s18 = fir_push(&fir_input, (const float *)(sp + 48));')
+   continue
+  if process and 0x3206a <= a < 0x320c8:
+   if a == 0x3206a:
+    result.append('    s29 = fir_push(&fir_output, (const float *)(sp + 8));')
    continue
   label=f'L{a:x}: '
   if op.startswith('it'):
@@ -96,7 +110,6 @@ def translate(rows,process):
   elif mn=='bl':
    target=int(x[0].split()[0],16)
    if target==0x30418:line='s0=stock_exp(s0);'
-   elif target==0x300b2:line='memmove((void*)r0,(const void*)r1,r2);'
    elif target==0x323d8:line='update_tone();'
    else:raise Exception(('call',hex(a),hex(target)))
   elif mn=='vstmia':
@@ -114,13 +127,14 @@ for k in range(256):
 def arr(name,data):
  return 'static const float '+name+'[] = {\n'+ '\n'.join('    '+', '.join(v.hex()+'f' for v in data[i:i+4])+',' for i in range(0,len(data),4))+'\n};\n'
 consts=struct.unpack('<'+str((0x33140-0x3271c)//4)+'f',b[0x271c:0x3140])
-header='''/* Exact binary32 constants from AMP/19_Marshell50Jump.bin.\n * Initial coefficients evaluated with the stock initializer under Unicorn. */\n'''+arr('stock_constants',consts)+arr('initial_state',struct.unpack('<290f',initial))+arr('presence_coefficients',presence)
+header='''/* Exact binary32 constants from AMP/19_Marshell50Jump.bin.\n * Initial coefficients evaluated with the stock initializer under Unicorn. */\n'''+arr('stock_constants',consts)+arr('initial_state',struct.unpack('<210f',initial[:0x348]))+arr('presence_coefficients',presence)
 (out/'stock_tables.h').write_text(header)
-pre='''/* Marshell50Jump: first C transcription of the stock calculation order.\n * Address comments refer to stock ITCM instructions, not callable firmware.\n * No FMA, reassociation, or fast-math. See ANALYSIS.md for limitations. */
+pre='''/* Marshell50Jump: C transcription with Cortex-M7 optimizations.\n * Address comments refer to stock ITCM instructions, not callable firmware.\n * No FMA, reassociation, or fast-math. See ANALYSIS.md for limitations. */
 #include "ampero_effect.h"
 #pragma clang fp contract(off)
 #include "stock_tables.h"
-static float state[290];
+#include "marshell50jump_dsp.h"
+static float state[0x348 / sizeof(float)];
 static inline uint32_t to_bits(float x) { union { float f; uint32_t u; } v={.f=x}; return v.u; }
 static inline float from_bits(uint32_t x) { union { float f; uint32_t u; } v={.u=x}; return v.f; }
 static inline void flags_sub(uint32_t a,uint32_t b,int*n,int*z,int*c,int*v) {uint32_t r=a-b;*n=(int32_t)r<0;*z=r==0;*c=a>=b;*v=((a^b)&(a^r))>>31;}
@@ -153,7 +167,9 @@ def regs():return 'uintptr_t '+','.join(f'r{i}=0' for i in range(13))+',sp=0;\nf
 tone='static void update_tone(void) {\n'+regs()+translate(dis(0x323d8,0x32592),False)+'\n}\n'
 init='''static void init(uint16_t *knob, uint16_t *tap) {
     (void)tap;
-    memcpy(state,initial_state,sizeof state);
+    memcpy(state, initial_state, sizeof state);
+    fir_reset(&fir_input);
+    fir_reset(&fir_output);
     float gain=stock_constants[(0x32b1c-0x3271c)/4+knob[0]];
     state[24/4]=gain*0.5f; state[32/4]=gain;
     state[64/4]=stock_constants[knob[1]];
@@ -171,13 +187,12 @@ init='''static void init(uint16_t *knob, uint16_t *tap) {
 '''
 proc='''static void process(float *data,uint16_t count,volatile uint16_t *knob,uint8_t *bypass,uint8_t *on,uint16_t *tap,uint16_t *ext) {
     (void)bypass;(void)tap;(void)ext;
-'''+regs()+'''uint32_t stack[64]={0}; sp=(uintptr_t)stack;
-    *(uintptr_t*)(sp+0x9c)=(uintptr_t)data;
-    *(uintptr_t*)(sp+0xd0)=(uintptr_t)on;
+'''+regs()+'''    float scratch[22];
+    sp = (uintptr_t)scratch;
     r0=(uintptr_t)data; r1=count; r2=(uintptr_t)knob; r10=count;
     flags_sub(count,0,&n,&z,&c,&v);
 '''+translate(rows,True)+'\n}\nAMPERO_EFFECT(init,process);\n'
 (out/'marshell50jump.c').write_text(pre+exp+tone+init+proc)
-(out/'effect.json').write_text(json.dumps({'name':'Marshell50Jump','groups':['AMP'],'sources':['marshell50jump.c'],'params':[{'name':n,'max':100,'default':v} for n,v in zip(['Gain','Presence','Output','Bass','Middle','Treble'],[75,50,50,50,50,50])]},indent=2)+'\n')
+(out/'effect.json').write_text(json.dumps({'name':'Marshell50Jump','groups':['AMP'],'sources':['marshell50jump.c'],'rewrite_of':'AMP/19_Marshell50Jump.bin','params':[{'name':n,'max':100,'default':v} for n,v in zip(['Gain','Presence','Output','Bass','Middle','Treble'],[75,50,50,50,50,50])]},indent=2)+'\n')
 print('generated',out)
 _scratch.cleanup()

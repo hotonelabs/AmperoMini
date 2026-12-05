@@ -64,6 +64,20 @@ class SelectionTests(unittest.TestCase):
         with self.assertRaisesRegex(be.BuildError, "slot must be"):
             be.plan_slots()
 
+    def test_rewrite_is_bound_to_its_original_stock_slot(self):
+        ref = "custom:marshell50jump"
+        self.use({"AMP": {"replace": {"19": ref}}})
+        self.assertEqual(be.plan_slots()["AMP"][19], ("rewrite", "marshell50jump"))
+        for selection, message in (
+            ({"AMP": {"replace": {"18": ref}}}, "can only replace its stock file"),
+            ({"DLY": {"append": [ref]}}, "can only replace its stock file"),
+            ({"AMP": {"replace": {"57": ref}}}, "SoundClone"),
+        ):
+            with self.subTest(selection=selection):
+                self.use(selection)
+                with self.assertRaisesRegex(be.BuildError, message):
+                    be.plan_slots()
+
     @unittest.skipUnless(HAVE_LLVM, "clang, ld.lld and llvm-objcopy are needed")
     def test_custom_effect_replaces_and_appends(self):
         self.use({"FX1": {"replace": {"49": "custom:example_trem"}},
