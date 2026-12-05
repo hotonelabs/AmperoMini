@@ -7,6 +7,20 @@ CLEAR = 'memset((void*)r0, 0, r1);'
 
 
 def regenerate():
+    # The original widens each coefficient to double, adds the constant, then narrows it.
+    high = 'r0 = to_bits((float)((double)from_bits(r0) + 0x1.7c13b33b2b4f4p-1));'
+    low = 'r0 = to_bits((float)((double)from_bits(r0) + 0x1.a897e7a769720p-13));'
+    generate('Enhancer', 4, 20, 0x246F4, 0x24040,
+             '3caeda4d4a176e4502c5fe736f34dc08ef894390a24c97d36eee3ca3add35d0c',
+             lut_words=256, state_words=76, filename='enhancer.c', stack_words=9,
+             init_args={'d1, [pc, #272]': high, 'd1, [pc, #252]': low, 'r2, r3, d1': ';'},
+             stack_args={'d1, [pc, #848]': high, 'd1, [pc, #828]': low, 'r2, r3, d1': ';',
+                         'r10, [sp, #0x88]': 'r10 = (uintptr_t)on;',
+                         'r0!, {s14}': 's14 = *(float *)r0; r0 += sizeof(float);'},
+             calls={0x2392C: CLEAR, 0x2455C: ';', 0x24190: ';', 0x2412C: ';',
+                    0x238B2: 'memmove((void *)r0, (const void *)r1, r2);'},
+             extra_tables=[('fir_coefficients', 0x24654, 40)],
+             params=[('+3dB', 1, 1), ('Bright', 1, 1), ('Volume', 100, 30)])
     generate('AcSim', 7, 23, 0x24858, 0x24810,
              'dc1dff9a8b24db0215bc68df692a017e17a5b4ef0290e8fa52b7d5b617f7f8be',
              lut_words=768, state_words=160, fx3_slot=18, filename='acsim.c', stack_words=1,

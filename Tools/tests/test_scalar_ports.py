@@ -8,6 +8,7 @@ from pathlib import Path
 from test_modulation_ports import be, em, have_llvm
 
 MODELS = {
+    'enhancer': ('FX1', 'FX2_DRV'),
     'acsim': ('FX1', 'FX2_DRV', 'FX3_MOD'),
     'liquidc': ('FX1', 'FX2_DRV', 'FX3_MOD'),
     'voxybass': ('AMP',),
