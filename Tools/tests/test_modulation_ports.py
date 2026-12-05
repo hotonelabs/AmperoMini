@@ -28,7 +28,7 @@ def have_llvm():
 class ModulationPortTests(unittest.TestCase):
     def test_audio_after_control_and_tap_changes(self):
         models = ('pathfilter', 'ringmod', 'jetter', 'jetterb', 'pulser',
-                  'phaser90', 'greenphaser', 'revolver', 'helicopter', 'jettern', 'customtrem', 'bitkrusher')
+                  'phaser90', 'greenphaser', 'revolver', 'helicopter', 'jettern', 'customtrem', 'bitkrusher', 'pitchshift')
         regions = be.memory_map()
         defaults = em.default_knobs()
         signal = em.test_signal(128)
@@ -36,7 +36,8 @@ class ModulationPortTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             for model in models:
-                groups = ('FX3_MOD',) if model == 'jettern' else ('FX1', 'FX2_DRV', 'FX3_MOD')
+                groups = {'jettern': ('FX3_MOD',), 'pitchshift': ('FX1', 'FX2_DRV')}.get(
+                    model, ('FX1', 'FX2_DRV', 'FX3_MOD'))
                 for group in groups:
                     with self.subTest(model=model, group=group):
                         port = be.load_custom(f'{model}_{group.lower()}')
