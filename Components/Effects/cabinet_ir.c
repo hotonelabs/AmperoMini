@@ -52,29 +52,45 @@ extern void init_timer1(void);
 
 static float MIC_output[CABINET_IR_FRAME_SAMPLES];
 
-static float xMicPhone[CABINET_IR_MIC_FILTER_STAGES + 1][3];
-static float yMicPhone[CABINET_IR_MIC_FILTER_STAGES][3];
+/*
+ * 双二阶滤波器以整帧方式交给 CMSIS-DSP 的 DF1 级联实现处理。
+ * 系数格式 {b0, b1, b2, -a1, -a2}（a 已按 a0 归一化并取负），状态格式 {x1, x2, y1, y2}。
+ * The biquads are processed a whole frame at a time by the CMSIS-DSP DF1 cascade.
+ * Coefficient layout {b0, b1, b2, -a1, -a2} (a normalized by a0 and negated), state layout {x1, x2, y1, y2}.
+ */
+#define CABINET_IR_EQ_STAGES 3
+#define CABINET_IR_BIQUAD_COEFFS 5
+#define CABINET_IR_BIQUAD_STATES 4
+#define CABINET_IR_MIC_TYPE_NONE 0xFFFFU
+
+static float micCoeffs[CABINET_IR_MIC_FILTER_STAGES * CABINET_IR_BIQUAD_COEFFS];
+static float micState[CABINET_IR_MIC_FILTER_STAGES * CABINET_IR_BIQUAD_STATES];
+static arm_biquad_casd_df1_inst_f32 micBiquad = {CABINET_IR_MIC_FILTER_STAGES, micState, micCoeffs};
+static uint16_t micCoeffType = CABINET_IR_MIC_TYPE_NONE;
+
+static float eqCoeffs[CABINET_IR_EQ_STAGES * CABINET_IR_BIQUAD_COEFFS];
+static float eqState[CABINET_IR_EQ_STAGES * CABINET_IR_BIQUAD_STATES];
+static arm_biquad_casd_df1_inst_f32 eqBiquad = {CABINET_IR_EQ_STAGES, eqState, eqCoeffs};
+
+static float lpCoeffs[CABINET_IR_BIQUAD_COEFFS], lpState[CABINET_IR_BIQUAD_STATES];
+static float hpCoeffs[CABINET_IR_BIQUAD_COEFFS], hpState[CABINET_IR_BIQUAD_STATES];
+static arm_biquad_casd_df1_inst_f32 lpBiquad = {1, lpState, lpCoeffs};
+static arm_biquad_casd_df1_inst_f32 hpBiquad = {1, hpState, hpCoeffs};
 
 static float numBass[3];
 static float denBass[3];
-static float xBass[3];
-static float yBass[3];
 
 static float numMiddle[3];
 static float denMiddle[3];
-static float xMiddle[3];
-static float yMiddle[3];
 
 static float numTreble[3];
 static float denTreble[3];
-static float xTreble[3];
-static float yTreble[3];
 
 static  float knobLowCut, knobLowCutOld;
 static  float knobHiCut, knobHiCutOld;
 
-static  float numLP[3], denLP[3], xLP[3], yLP[3];
-static  float numHP[3], denHP[3], xHP[3], yHP[3];
+static  float numLP[3], denLP[3];
+static  float numHP[3], denHP[3];
 
 const float numMicro_Cond67[4][3] = {
     1.0210062f, -1.2008714f, 0.1892380f,
@@ -244,79 +260,125 @@ void lowpass(float f0, float Q, float *num, float *den) {
   den[2] = 1 - a;
 }
 
+/*
+ * 将 {num[3], den[3]}（den[0] 为 a0）归一化为 CMSIS DF1 系数，去掉逐样本的除法。
+ * Normalizes {num[3], den[3]} (den[0] is a0) into CMSIS DF1 coefficients, removing the per-sample division.
+ */
+static void PackNormalizedBiquad(float *coeffs, const float *num, const float *den)
+{
+    float inv_a0 = 1.0f / den[0];
+
+    coeffs[0] = num[0] * inv_a0;
+    coeffs[1] = num[1] * inv_a0;
+    coeffs[2] = num[2] * inv_a0;
+    coeffs[3] = -den[1] * inv_a0;
+    coeffs[4] = -den[2] * inv_a0;
+}
+
 void calcLowCutFilterCoeff(void) 
 {
   float fc = knobLowCutOld;
   highpass(fc, 0.707f, numHP, denHP);
+  PackNormalizedBiquad(hpCoeffs, numHP, denHP);
 }
 
 void calcHiCutFilterCoeff(void) 
 {
   float fc = knobHiCutOld;
   lowpass(fc, 0.707f, numLP, denLP);
+  PackNormalizedBiquad(lpCoeffs, numLP, denLP);
 }
 
-static void MicPhoneIIR_Filter(float *inOutData, const float num[CABINET_IR_MIC_FILTER_STAGES][3], const float den[CABINET_IR_MIC_FILTER_STAGES][2])
+/*
+ * 根据话筒类型取得系数表；类型 0 或未知类型不做话筒滤波。
+ * Looks up the coefficient tables for a microphone type; type 0 or an unknown type applies no filter.
+ */
+static int MicPhoneCoeffLookup(uint16_t type,
+                               const float (**num)[3],
+                               const float (**den)[2])
 {
-    uint32_t stage;
-    uint32_t next_stage;
-    uint32_t sample_index;
-    for (sample_index = 0; sample_index < CABINET_IR_FRAME_SAMPLES; sample_index++)
+    switch (type)
     {
-        xMicPhone[0][0] = inOutData[sample_index];
-        for (stage = 0; stage < CABINET_IR_MIC_FILTER_STAGES; stage++)
-        {
-            secondOrderFilter((float *)&num[stage][0], (float *)&den[stage][0], &xMicPhone[stage][0], &yMicPhone[stage][0]);
-            next_stage = stage + 1;
-            xMicPhone[next_stage][0] = yMicPhone[stage][0];
-        }
-        inOutData[sample_index] = yMicPhone[CABINET_IR_MIC_FILTER_STAGES - 1][0];
+    case 1:
+        *num = numMicro_DynDy57;
+        *den = denMicro_DynDy57;
+        return 1;
+    case 2:
+        *num = numMicro_DynDy58;
+        *den = denMicro_DynDy58;
+        return 1;
+    case 3:
+        *num = numMicro_DynDy421;
+        *den = denMicro_DynDy421;
+        return 1;
+    case 4:
+        *num = numMicro_DynRe16;
+        *den = denMicro_DynRe16;
+        return 1;
+    case 5:
+        *num = numMicro_DynD112;
+        *den = denMicro_DynD112;
+        return 1;
+    case 6:
+        *num = numMicro_DynE609;
+        *den = denMicro_DynE609;
+        return 1;
+    case 7:
+        *num = numMicro_DynE609;
+        *den = denMicro_DynE609;
+        return 1;
+    case 8:
+        *num = numMicro_Cond87A;
+        *den = denMicro_Cond87A;
+        return 1;
+    case 9:
+        *num = numMicro_CondU87;
+        *den = denMicro_CondU87;
+        return 1;
+    case 10:
+        *num = numMicro_RibR121;
+        *den = denMicro_RibR121;
+        return 1;
+    case 11:
+        *num = numMicro_Cond67;
+        *den = denMicro_Cond67;
+        return 1;
+    case 12:
+        *num = numMicro_Invert;
+        *den = denMicro_Invert;
+        return 1;
+    default:
+        return 0;
     }
 }
 
 static void MicPhoneTypeSelect(float *inOutData, __IO uint16_t *knob)
 {
-    switch (knob[0])
+    uint16_t type = knob[0];
+    const float (*num)[3];
+    const float (*den)[2];
+
+    if (!MicPhoneCoeffLookup(type, &num, &den))
     {
-    case 1:
-        MicPhoneIIR_Filter(inOutData, numMicro_DynDy57, denMicro_DynDy57);
-        break;
-    case 2:
-        MicPhoneIIR_Filter(inOutData, numMicro_DynDy58, denMicro_DynDy58);
-        break;
-    case 3:
-        MicPhoneIIR_Filter(inOutData, numMicro_DynDy421, denMicro_DynDy421);
-        break;
-    case 4:
-        MicPhoneIIR_Filter(inOutData, numMicro_DynRe16, denMicro_DynRe16);
-        break;
-    case 5:
-        MicPhoneIIR_Filter(inOutData, numMicro_DynD112, denMicro_DynD112);
-        break;
-    case 6:
-        MicPhoneIIR_Filter(inOutData, numMicro_DynE609, denMicro_DynE609);
-        break;
-    case 7:
-        MicPhoneIIR_Filter(inOutData, numMicro_DynE609, denMicro_DynE609);
-        break;
-    case 8:
-        MicPhoneIIR_Filter(inOutData, numMicro_Cond87A, denMicro_Cond87A);
-        break;
-    case 9:
-        MicPhoneIIR_Filter(inOutData, numMicro_CondU87, denMicro_CondU87);
-        break;
-    case 10:
-        MicPhoneIIR_Filter(inOutData, numMicro_RibR121, denMicro_RibR121);
-        break;
-    case 11:
-        MicPhoneIIR_Filter(inOutData, numMicro_Cond67, denMicro_Cond67);
-        break;
-    case 12:
-        MicPhoneIIR_Filter(inOutData, numMicro_Invert, denMicro_Invert);
-        break;
-    default:
-        break;
+        return;
     }
+
+    if (type != micCoeffType)
+    {
+        /* 话筒系数已归一化（a0 = 1）。 / The microphone coefficients are already normalized (a0 = 1). */
+        for (int stage = 0; stage < CABINET_IR_MIC_FILTER_STAGES; stage++)
+        {
+            float *c = &micCoeffs[stage * CABINET_IR_BIQUAD_COEFFS];
+            c[0] = num[stage][0];
+            c[1] = num[stage][1];
+            c[2] = num[stage][2];
+            c[3] = -den[stage][0];
+            c[4] = -den[stage][1];
+        }
+        micCoeffType = type;
+    }
+
+    arm_biquad_cascade_df1_f32(&micBiquad, inOutData, inOutData, CABINET_IR_FRAME_SAMPLES);
 }
 
 void AllFiterInit(__IO uint16_t *knob, int flag)
@@ -334,6 +396,7 @@ void AllFiterInit(__IO uint16_t *knob, int flag)
     if ((gainBass != gainBassOld) || flag)
     {
         calcPeakFilterCoeff(gainBass, 80.f, numBass, denBass);
+        PackNormalizedBiquad(&eqCoeffs[0 * CABINET_IR_BIQUAD_COEFFS], numBass, denBass);
 
         gainBassOld = gainBass;
     }
@@ -342,6 +405,7 @@ void AllFiterInit(__IO uint16_t *knob, int flag)
     if (gainMiddle != gainMiddleOld || flag)
     {
         calcPeakFilterCoeff(gainMiddle, 500.f, numMiddle, denMiddle);
+        PackNormalizedBiquad(&eqCoeffs[1 * CABINET_IR_BIQUAD_COEFFS], numMiddle, denMiddle);
 
         gainMiddleOld = gainMiddle;
     }
@@ -350,6 +414,7 @@ void AllFiterInit(__IO uint16_t *knob, int flag)
     if (gainTreble != gainTrebleOld || flag)
     {
         calcPeakFilterCoeff(gainTreble, 2000.f, numTreble, denTreble);
+        PackNormalizedBiquad(&eqCoeffs[2 * CABINET_IR_BIQUAD_COEFFS], numTreble, denTreble);
 
         gainTrebleOld = gainTreble;
     }
@@ -374,19 +439,10 @@ void XYZ_Filter(float *inOutData, __IO uint16_t *knob)
     {
         const float trebleOutputGain = 1.f - (knob[4] / 2550.f);
 
+        arm_biquad_cascade_df1_f32(&eqBiquad, inOutData, inOutData, CABINET_IR_FRAME_SAMPLES);
         for (uint16_t cnt = 0; cnt < CABINET_IR_FRAME_SAMPLES; cnt++)
         {
-            xBass[0] = inOutData[cnt];
-            SecondOrderFilterVA(numBass, denBass, xBass, yBass);
-            inOutData[cnt] = yBass[0];
-
-            xMiddle[0] = inOutData[cnt];
-            SecondOrderFilterVA(numMiddle, denMiddle, xMiddle, yMiddle);
-            inOutData[cnt] = yMiddle[0];
-
-            xTreble[0] = inOutData[cnt];
-            SecondOrderFilterVA(numTreble, denTreble, xTreble, yTreble);
-            inOutData[cnt] = yTreble[0] * trebleOutputGain;
+            inOutData[cnt] *= trebleOutputGain;
         }
     }
 }
@@ -442,15 +498,8 @@ void LoadIR_File(__IO uint16_t *knob)
     knobGainOld = knob[1]*d255;
 
     memset(MIC_output, 0, sizeof(MIC_output));
-    memset(xMicPhone, 0, sizeof(xMicPhone));
-    memset(yMicPhone, 0, sizeof(yMicPhone));
-    memset(xBass, 0, sizeof(xBass));
-    memset(yBass, 0, sizeof(yBass));
-    memset(xMiddle, 0, sizeof(xMiddle));
-    memset(yMiddle, 0, sizeof(yMiddle));
-    memset(xTreble, 0, sizeof(xTreble));
-    memset(yTreble, 0, sizeof(yTreble));
-
+    memset(micState, 0, sizeof(micState));
+    memset(eqState, 0, sizeof(eqState));
     memset(input_spectrum_ring, 0, sizeof(input_spectrum_ring));
     memset(ref_old, 0, sizeof(ref_old));
     ring_head = 0;
@@ -542,23 +591,22 @@ uint16_t *extParam)
 
         for (size_t i = 0; i < CABINET_IR_FRAME_SAMPLES; i++)
         {
-            float limited_sample = Limit(MIC_output[i]*knobGainOld*0.27f, 2.7549f);
+            MIC_output[i] = Limit(MIC_output[i]*knobGainOld*0.27f, 2.7549f);
+        }
 
-            if(knobHiCutOld > 20000)
-                yLP[0] = limited_sample;
-            else
-            {
-                xLP[0] = limited_sample;
-                SecondOrderFilterVA(numLP, denLP, xLP, yLP);
-            }
-            if(knobLowCutOld < 20)
-                yHP[0] = yLP[0];
-            else
-            {
-                xHP[0] = yLP[0];
-                SecondOrderFilterVA(numHP, denHP, xHP, yHP);
-            }
-            data[2*i + 1] = data[2*i] = yHP[0];
+        /* 高切 > 20 kHz、低切 < 20 Hz 时旁路，且不更新其状态。 / Bypassed above 20 kHz / below 20 Hz without updating their state. */
+        if (!(knobHiCutOld > 20000))
+        {
+            arm_biquad_cascade_df1_f32(&lpBiquad, MIC_output, MIC_output, CABINET_IR_FRAME_SAMPLES);
+        }
+        if (!(knobLowCutOld < 20))
+        {
+            arm_biquad_cascade_df1_f32(&hpBiquad, MIC_output, MIC_output, CABINET_IR_FRAME_SAMPLES);
+        }
+
+        for (size_t i = 0; i < CABINET_IR_FRAME_SAMPLES; i++)
+        {
+            data[2*i + 1] = data[2*i] = MIC_output[i];
         }
     }
     else

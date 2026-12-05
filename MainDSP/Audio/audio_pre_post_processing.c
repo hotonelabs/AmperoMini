@@ -5,7 +5,7 @@
 
 #include "audio_pre_post_processing.h"
 #include "app.h"
-#define LIMITER_VALUE 2.5
+#define LIMITER_VALUE 2.5f
 
 static float xCurrL, xPrevL;
 static float xCurrR, xPrevR;

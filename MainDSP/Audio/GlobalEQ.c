@@ -6,6 +6,9 @@
 #include "global.h"
 
 static float numPeak[3], denPeak[3], xPeak[2][3], yPeak[2][3];
+/* 按 a0 归一化的峰值滤波系数，供 secondOrderFilter 使用（den 为 {a1, a2}）。
+ * Peak filter coefficients normalized by a0 for secondOrderFilter (den is {a1, a2}). */
+static float numPeakNorm[3], denPeakNorm[2];
 static float numTilt[3], denTilt[2], xTilt[2][3], yTilt[2][3];
 
 static float knobLowShelfFreq, knobLowShelfFreqOld;
@@ -30,6 +33,18 @@ static void peaking(float f0, float Q, float dbGain, float *num, float *den) {
   den[0] = 1 + (a / A);
   den[1] = num[1];
   den[2] = 1 - (a / A);
+}
+
+static void UpdatePeakFilter(void) {
+  float inv_a0;
+
+  peaking(knobFreqOld, knobQOld, knobDbGainOld, numPeak, denPeak);
+  inv_a0 = 1.0f / denPeak[0];
+  numPeakNorm[0] = numPeak[0] * inv_a0;
+  numPeakNorm[1] = numPeak[1] * inv_a0;
+  numPeakNorm[2] = numPeak[2] * inv_a0;
+  denPeakNorm[0] = denPeak[1] * inv_a0;
+  denPeakNorm[1] = denPeak[2] * inv_a0;
 }
 
 static void tiltEQ(float bassFc, float bassDbGain, float trebleFc,
@@ -78,7 +93,7 @@ void GlobalEQInit(uint16_t *knob, uint16_t *tapTempo) {
   memset(xTilt, 0, sizeof(xTilt));
   memset(yTilt, 0, sizeof(yTilt));
 
-  peaking(knobFreqOld, knobQOld, knobDbGainOld, numPeak, denPeak);
+  UpdatePeakFilter();
   tiltEQ(knobLowShelfFreqOld, knobLowShelfDbGainOld, knobHiShelfFreqOld, knobHiShelfDbGainOld, numTilt, denTilt);
 }
 
@@ -98,44 +113,41 @@ void GlobalEQProcess(float *data, uint16_t frameSize, uint16_t *knob, uchar *byp
 
   knobVolumeOld = knobRotateDelta(knobVolumeOld, knobVolume, 0.005);
 
+  if (!*moduleSwitch) {
+    return;
+  }
+
+  /* 旋钮在一帧内不变，系数只需每帧检查一次。 / Knobs do not change within a frame, so check coefficients once per frame. */
+  if (knobFreqOld != knobFreq || knobQOld != knobQ || knobDbGainOld != knobDbGain) {
+    knobFreqOld = knobFreq;
+    knobQOld = knobQ;
+    knobDbGainOld = knobDbGain;
+    UpdatePeakFilter();
+  }
+
+  if (knobLowShelfFreqOld != knobLowShelfFreq || knobLowShelfDbGainOld != knobLowShelfDbGain || knobHiShelfFreqOld != knobHiShelfFreq || knobHiShelfDbGainOld != knobHiShelfDbGain) {
+    knobLowShelfFreqOld = knobLowShelfFreq;
+    knobLowShelfDbGainOld = knobLowShelfDbGain;
+    knobHiShelfFreqOld = knobHiShelfFreq;
+    knobHiShelfDbGainOld = knobHiShelfDbGain;
+    tiltEQ(knobLowShelfFreqOld, knobLowShelfDbGainOld, knobHiShelfFreqOld, knobHiShelfDbGainOld, numTilt, denTilt);
+  }
+
   for (i = 0; i < frameSize; i += 2) {
-    if (*moduleSwitch) {
-      inputL = data[i];
-      inputR = data[i + 1];
+    inputL = data[i];
+    inputR = data[i + 1];
 
-      if (knobFreqOld != knobFreq || knobQOld != knobQ || knobDbGainOld != knobDbGain) {
-        knobFreqOld = knobFreq;
-        knobQOld = knobQ;
-        knobDbGainOld = knobDbGain;
-        peaking(knobFreqOld, knobQOld, knobDbGainOld, numPeak, denPeak);
-      }
+    xPeak[0][0] = inputL;
+    secondOrderFilter(numPeakNorm, denPeakNorm, xPeak[0], yPeak[0]);
+    xTilt[0][0] = yPeak[0][0];
+    secondOrderFilter(numTilt, denTilt, xTilt[0], yTilt[0]);
 
-      if (knobLowShelfFreqOld != knobLowShelfFreq || knobLowShelfDbGainOld != knobLowShelfDbGain || knobHiShelfFreqOld != knobHiShelfFreq || knobHiShelfDbGainOld != knobHiShelfDbGain) {
-        knobLowShelfFreqOld = knobLowShelfFreq;
-        knobLowShelfDbGainOld = knobLowShelfDbGain;
-        knobHiShelfFreqOld = knobHiShelfFreq;
-        knobHiShelfDbGainOld = knobHiShelfDbGain;
-        tiltEQ(knobLowShelfFreqOld, knobLowShelfDbGainOld, knobHiShelfFreqOld, knobHiShelfDbGainOld, numTilt, denTilt);
-      }
+    xPeak[1][0] = inputR;
+    secondOrderFilter(numPeakNorm, denPeakNorm, xPeak[1], yPeak[1]);
+    xTilt[1][0] = yPeak[1][0];
+    secondOrderFilter(numTilt, denTilt, xTilt[1], yTilt[1]);
 
-      xPeak[0][0] = inputL;
-      SecondOrderFilterVA(numPeak, denPeak, xPeak[0], yPeak[0]);
-      xTilt[0][0] = yPeak[0][0];
-      secondOrderFilter(numTilt, denTilt, xTilt[0], yTilt[0]);
-
-      xPeak[1][0] = inputR;
-      SecondOrderFilterVA(numPeak, denPeak, xPeak[1], yPeak[1]);
-      xTilt[1][0] = yPeak[1][0];
-      secondOrderFilter(numTilt, denTilt, xTilt[1], yTilt[1]);
-
-      float outputL = yTilt[0][0] * 2 * knobVolumeOld;
-      float outputR = yTilt[1][0] * 2 * knobVolumeOld;
-
-      data[i] = outputL;
-      data[i + 1] = outputR;
-    } else {
-      data[i] = data[i];
-      data[i + 1] = data[i + 1];
-    }
+    data[i] = yTilt[0][0] * 2 * knobVolumeOld;
+    data[i + 1] = yTilt[1][0] * 2 * knobVolumeOld;
   }
 }
