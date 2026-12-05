@@ -7,6 +7,33 @@ CLEAR = 'memset((void*)r0, 0, r1);'
 
 
 def regenerate():
+    generate('Comprosso', 0, 16, 0x247EC, 0x24784,
+             '83b826f4774d88978f38245946750ce86eefa115252a25c3e22c75e12a2bc3f5',
+             lut_words=257, state_words=32, filename='comprosso.c',
+             stack_args={'r11, [sp, #0x50]': 'r11 = (uintptr_t)on;'},
+             calls={0x2399C: 's0 = stock_drive_exp(s0);',
+                    0x23B84: 's0 = compressor_log10(s0);',
+                    0x23D04: 's0 = stock_gain_pow10(s1);'},
+             header='log10.h', params=[('Sustain', 100, 25), ('Output', 100, 50)])
+
+    attack = 'r0 = to_bits((float)((double)from_bits(r0) * 0x1.999999999999ap-4 + 0x1.89374bc6a7efap-9));'
+    release = 'r0 = to_bits((float)((double)from_bits(r0) + 0x1.47ae147ae147bp-7));'
+    generate('Squeezer', 1, 17, 0x25848, 0x2492C,
+             '9b044169a9f67a0ee7435ea5a535b2386a97c0fb0657e698f70a6e2ddaea0b1e',
+             lut_words=1, state_words=32, filename='squeezer.c',
+             init_args={'d1, [pc, #232]': ';', 'd1, [pc, #228]': attack,
+                        'd1, [pc, #188]': release, 'r2, r3, d1': ';'},
+             stack_args={'r8, [sp, #0x60]': 'r8 = (uintptr_t)on;',
+                         'd11, [pc, #628]': ';', 'd12, [pc, #632]': ';', 'd13, [pc, #636]': ';',
+                         'r2, r3, d11': ';', 'r2, r3, d12': attack, 'r2, r3, d13': release},
+             calls={0x24F50: ';', 0x24B80: ';', 0x24A30: ';', 0x249CC: ';',
+                    0x2399C: 's0 = stock_drive_exp(s0);', 0x23B84: 's0 = compressor_log10(s0);',
+                    0x23D04: 's0 = stock_gain_pow10(s1);'},
+             extra_tables=[('attack_curve', 0x25448, 256), ('release_curve', 0x25048, 256)],
+             header='../comprosso_fx1/log10.h',
+             params=[(label, 100, 50) for label in
+                     ('Threshold', 'Ratio', 'Output', 'Attack', 'Release', 'Tone', 'Blend')])
+
     # The original widens each coefficient to double, adds the constant, then narrows it.
     high = 'r0 = to_bits((float)((double)from_bits(r0) + 0x1.7c13b33b2b4f4p-1));'
     low = 'r0 = to_bits((float)((double)from_bits(r0) + 0x1.a897e7a769720p-13));'

@@ -8,6 +8,8 @@ from pathlib import Path
 from test_modulation_ports import be, em, have_llvm
 
 MODELS = {
+    'comprosso': ('FX1', 'FX2_DRV'),
+    'squeezer': ('FX1', 'FX2_DRV'),
     'enhancer': ('FX1', 'FX2_DRV'),
     'acsim': ('FX1', 'FX2_DRV', 'FX3_MOD'),
     'liquidc': ('FX1', 'FX2_DRV', 'FX3_MOD'),
