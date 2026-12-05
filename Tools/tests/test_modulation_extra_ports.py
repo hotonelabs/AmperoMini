@@ -15,6 +15,7 @@ class ExtraModulationPortTests(unittest.TestCase):
             'shiver_t': ('ShiverT', ('FX3_MOD',)),
             'acoustic_refiner': ('AcousticRefiner', ('FX3_MOD',)),
             'aozora_chorus': ('AozoraChorus', ('FX1', 'FX2_DRV', 'FX3_MOD')),
+            'grand_choruium': ('GrandChoruium', ('FX1', 'FX2_DRV', 'FX3_MOD')),
             'choruium_b': ('ChoruiumB', ('FX1', 'FX2_DRV', 'FX3_MOD')),
             'clean_octa': ('CleanOcta', ('FX1', 'FX2_DRV', 'FX3_MOD')),
         }

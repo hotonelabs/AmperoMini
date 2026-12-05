@@ -124,7 +124,8 @@ def word_rows(name, words):
 def generate(name, source_slot, fx2_slot, table, end, digest, *,
              lut_words=256, state_words=64, fx3_slot=None, group='FX1', filename='fuzz.c',
              stack_words=0, stack_type='float', init_end=None, calls=None, params=None,
-             stack_args=None, init_args=None, helpers=None, extra_tables=(), word_tables=(), header=None, tail_calls=None):
+             stack_args=None, init_args=None, helpers=None, extra_tables=(), word_tables=(), header=None, tail_calls=None,
+             process_replacements=None):
     params = params or [('Fuzz', 100, 80), ('Volume', 100, 40)]
     calls = dict(calls or {})
     helpers = helpers or {}
@@ -188,7 +189,7 @@ def generate(name, source_slot, fx2_slot, table, end, digest, *,
             calls, literal, fword, init_args, tail_calls=tail_calls,
         )
         process_decls, process_body = c_function_body(
-            reachable_code(elf, process & ~1, end, {}, base, tail_calls),
+            reachable_code(elf, process & ~1, end, process_replacements or {}, base, tail_calls),
             calls, literal, fword, stack_args, tail_calls,
         )
         for entry, (function, stop, *helper_stack) in helpers.items():

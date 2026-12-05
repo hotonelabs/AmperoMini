@@ -28,6 +28,22 @@ def regenerate():
              calls=chorus_calls, header=HEADER, stack_args=stack_controls('r10', 'r3', 104),
              extra_tables=rate_curve(0x24A3C),
              params=[('Depth', 100, 70), ('Rate', 100, 20), ('Tone', 100, 50), ('Sync', 1, 0)])
+    generate('GrandChoruium', 38, 38, 0x2538C, 0x24868,
+             '23916a6da7d695b49d866c60f62cdb3c608b84e5ca54a307651bade819ba48d3',
+             filename='grand_choruium.c', fx3_slot=1, lut_words=1, state_words=704,
+             stack_words=1, calls=chorus_calls, header='mix.h',
+             stack_args={**stack_controls('r10', 'r12', 120),
+                         'r0, [sp, #0x44]': 'r0 = (uintptr_t)data;'},
+             process_replacements={
+                 0x2476A: (0x2484E,
+                           'const float dry_scale = 0x1.11105ep-4f; '
+                           'const float dry_level = *(float *)r11 * dry_scale; '
+                           'const float wet_level = *(float *)(r5 + 36); '
+                           '*(float *)r8 = mix_chorus(s18, s16, wet_level, dry_level); '
+                           '*(float *)(r8 + 4) = mix_chorus(s17, s0, wet_level, dry_level);'),
+             },
+             extra_tables=rate_curve(0x24F8C),
+             params=[('Depth', 100, 70), ('Rate', 100, 10), ('E. Level', 100, 60), ('Sync', 1, 0)])
     generate('ChoruiumB', 40, 40, 0x2494C, 0x244BC,
              '88d43b5ae38dad78b0090f9cea862c21724c04eea561a7b111e71578e220de13',
              filename='choruium_b.c', fx3_slot=3, lut_words=1, state_words=704,
