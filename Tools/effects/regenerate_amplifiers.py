@@ -55,6 +55,9 @@ class Model:
     exp_address: int = 0
     clear_address: int = 0x3012C
     tangent_address: int = 0
+    presence_start: int = 0
+    presence_end: int = 0
+    extra_tone: tuple = ()
 
 
 GAIN_TONE = ("Gain", "Presence", "Master", "Bass", "Middle", "Treble")
@@ -89,6 +92,18 @@ MODELS = {
         0x31800, 0x31800, 0x31B72, 0x270 // 4, 5, 0,
         0x30B62, 0x30CD4, 0x31D0C, 0x32A00,
         ("Gain", "Presence", "Master", "Bass", "Edge", "Treble"), (50, 60, 50, 70, 45, 70), tangent_address=0x302C8,
+    ),
+    "21_MesseIICPlus1": Model(
+        "0589048551e078541498862fc1170c567fabe0f8c013c4b6b23caabc0a0dda47",
+        0x31CC2, 0x31CC8, 0x31F86, 0x2CC // 4, 15, 1,
+        0x313A8, 0x31596, 0x321C8, 0x32E6C,
+        GAIN_TONE, (50, 50, 50, 50, 50, 50), presence_start=0x32058, presence_end=0x32170,
+    ),
+    "22_MesseIICPlus2": Model(
+        "c294eeef77ee3327a45cced19328a600a60c4b9a5bb1dd1cf755f661a1e1ea40",
+        0x31CE6, 0x31CEC, 0x31FAA, 0x2CC // 4, 9, 1,
+        0x313A8, 0x315DC, 0x321EC, 0x32E90,
+        GAIN_TONE, (50, 50, 50, 40, 50, 50), presence_start=0x3207C, presence_end=0x32194,
     ),
     "29_Marshell900": Model(
         "55eb57f3add01dea42bb4a7868a23c0e4a82fc9b7208010e42edfd190daa419a",
@@ -434,6 +449,58 @@ static float stock_tan(float x)
 """
 
 
+def emit_presence(binary, model):
+    # This helper consumes only the stock presence control. Capture the six
+    # binary32 state words it sets for each raw value from the MCU.
+    import emulate as em
+    from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_WRITE
+    from unicorn.arm_const import UC_ARM_REG_PC
+
+    emulator = em.EffectEmulator(binary, "AMP")
+    rows = []
+    writes = {}
+    inputs = {}
+
+    def capture_input(machine, _address, _size, _data):
+        inputs[20], = struct.unpack("<I", machine.mem_read(RAM + 20, 4))
+
+    def capture_store(machine, _access, address, size, value, _data):
+        if model.presence_start <= machine.reg_read(UC_ARM_REG_PC) < model.presence_end:
+            if size != 4 or address & 3 or address >= RAM + model.state_words * 4:
+                raise ValueError(f"Unexpected presence store at {address:#x}")
+            writes[address - RAM] = value
+
+    emulator.m.hook_add(UC_HOOK_CODE, capture_input, begin=model.presence_start, end=model.presence_start)
+    emulator.m.hook_add(UC_HOOK_MEM_WRITE, capture_store, begin=RAM, end=RAM + model.state_words * 4 - 1)
+    knobs = list(model.defaults)
+    offsets = None
+    for index in range(256):
+        writes.clear()
+        inputs.clear()
+        knobs[1] = index
+        emulator.init(knobs)
+        row = inputs | writes
+        if len(row) != 6 or offsets is not None and set(row) != set(offsets):
+            raise ValueError(f"Unexpected presence state for raw knob {index}: {sorted(row)}")
+        offsets = sorted(row)
+        rows.append("    {" + ", ".join(f"{row[offset]:#010x}u" for offset in offsets) + "},")
+
+    table = "\n".join(rows)
+    stores = "\n".join(f"    state[{offset // 4}] = from_bits(presence_coefficients[knob][{i}]);"
+                       for i, offset in enumerate(offsets))
+    return f"""
+/* Presence coefficients calculated by the stock updater at every raw setting. */
+static const uint32_t presence_coefficients[256][6] = {{
+{table}
+}};
+
+static void update_presence(uint16_t knob)
+{{
+{stores}
+}}
+"""
+
+
 def regenerate(stem, model):
     path = be.STOCK / "AMP" / f"{stem}.bin"
     binary = path.read_bytes()
@@ -448,11 +515,20 @@ def regenerate(stem, model):
              model.exp_address: "s0 = stock_exp(s0);"}
     if model.tangent_address:
         calls[model.tangent_address] = "s0 = stock_tan(s0);"
+    if model.presence_start:
+        calls[model.presence_start] = "update_presence(knob[1]);"
+        calls[0x302C8] = "s0 = stock_lfo(s0, true);"
+        calls[0x30A7C] = "s0 = stock_lfo(s0, false);"
+    if model.extra_tone:
+        calls[model.extra_tone[0]] = "update_fixed_tone();"
     words = [fword(binary, address) for address in range(model.table_start, model.table_end, 4)]
     table = "\n".join("    " + ", ".join(words[i:i+4]) + "," for i in range(0, len(words), 4))
     output = [f"/* C transcription of AMP/{path.name}. SHA-256: {digest}. */", PREAMBLE,
               f"static float state[{model.state_words}];\n",
               f"static const float stock_constants[] = {{\n{table}\n}};\n"]
+    if model.presence_start:
+        output.append('#include "../stock_lfo.h"')
+        output.append(emit_presence(binary, model))
     if model.exp_address:
         output.append(emit_exponential(binary, model.exp_address))
     if model.tangent_address:
@@ -463,6 +539,9 @@ def regenerate(stem, model):
                         "--rename-section", ".data=.text,alloc,load,code,readonly", str(path), str(elf)], check=True)
         output.append(emit_function(binary, elf, model, model.tone_start, model.tone_end, "update_tone(void)",
                                     {}, calls, model.tone_scratch_words))
+        if model.extra_tone:
+            entry, end = model.extra_tone
+            output.append(emit_function(binary, elf, model, entry, end, "update_fixed_tone(void)", {}, calls))
         output.append(emit_function(binary, elf, model, init & ~1, process & ~1,
                                     "init(uint16_t *knob, uint16_t *tap)", {"r0": "(uintptr_t)knob"}, calls))
         output.append(emit_function(binary, elf, model, process & ~1, model.process_end,
