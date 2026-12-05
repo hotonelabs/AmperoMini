@@ -28,10 +28,10 @@ def have_llvm():
 class ModulationPortTests(unittest.TestCase):
     def test_audio_after_control_and_tap_changes(self):
         models = ('pathfilter', 'ringmod', 'jetter', 'jetterb', 'pulser',
-                  'phaser90', 'greenphaser', 'revolver', 'helicopter', 'jettern')
+                  'phaser90', 'greenphaser', 'revolver', 'helicopter', 'jettern', 'customtrem', 'bitkrusher')
         regions = be.memory_map()
         defaults = em.default_knobs()
-        signal = em.test_signal(96)
+        signal = em.test_signal(128)
         output_bytes = struct.Struct('<128f').pack
 
         with tempfile.TemporaryDirectory() as directory:
@@ -54,6 +54,8 @@ class ModulationPortTests(unittest.TestCase):
                                          for index, param in enumerate(port['params'])]
                                 knobs[-1] = 1
                                 settings.append(knobs)
+                        if model == 'customtrem':
+                            settings.extend([initial[:4] + [shape] + initial[5:] for shape in (1, 2)])
                         for effect in pair:
                             effect.init(initial)
 
