@@ -57,6 +57,7 @@ class Model:
     tangent_address: int = 0
     presence_start: int = 0
     presence_end: int = 0
+    smooth_presence: bool = False
     extra_tone: tuple = ()
 
 
@@ -104,6 +105,12 @@ MODELS = {
         0x31CE6, 0x31CEC, 0x31FAA, 0x2CC // 4, 9, 1,
         0x313A8, 0x315DC, 0x321EC, 0x32E90,
         GAIN_TONE, (50, 50, 50, 40, 50, 50), presence_start=0x3207C, presence_end=0x32194,
+    ),
+    "23_MesseIICPlus3": Model(
+        "b97d1eae9998e8a63e4e2860131f4090925e7f67e87546d6fed495e75e6da38d",
+        0x31D0A, 0x31D10, 0x31FCE, 0x2CC // 4, 9, 1,
+        0x313A8, 0x315E0, 0x32210, 0x32EB4,
+        GAIN_TONE, (50, 50, 50, 63, 33, 35), presence_start=0x320A0, presence_end=0x321B8, smooth_presence=True,
     ),
     "29_Marshell900": Model(
         "55eb57f3add01dea42bb4a7868a23c0e4a82fc9b7208010e42edfd190daa419a",
@@ -519,6 +526,10 @@ def regenerate(stem, model):
         calls[model.presence_start] = "update_presence(knob[1]);"
         calls[0x302C8] = "s0 = stock_lfo(s0, true);"
         calls[0x30A7C] = "s0 = stock_lfo(s0, false);"
+    if model.smooth_presence:
+        calls[model.presence_start] = "update_presence();"
+        calls[0x30418] = "s0 = stock_gain_pow10(s1);"
+        calls[0x30C0C] = "s0 = stock_lfo_tan(s0);"
     if model.extra_tone:
         calls[model.extra_tone[0]] = "update_fixed_tone();"
     words = [fword(binary, address) for address in range(model.table_start, model.table_end, 4)]
@@ -528,7 +539,10 @@ def regenerate(stem, model):
               f"static const float stock_constants[] = {{\n{table}\n}};\n"]
     if model.presence_start:
         output.append('#include "../stock_lfo.h"')
-        output.append(emit_presence(binary, model))
+        if model.smooth_presence:
+            output.append('#include "../gatedboost_fx1/gated_boost_math.h"')
+        else:
+            output.append(emit_presence(binary, model))
     if model.exp_address:
         output.append(emit_exponential(binary, model.exp_address))
     if model.tangent_address:
@@ -537,6 +551,9 @@ def regenerate(stem, model):
         elf = Path(temporary) / "amp.elf"
         subprocess.run([be.tool("llvm-objcopy"), "-I", "binary", "-O", "elf32-littlearm",
                         "--rename-section", ".data=.text,alloc,load,code,readonly", str(path), str(elf)], check=True)
+        if model.smooth_presence:
+            output.append(emit_function(binary, elf, model, model.presence_start, model.presence_end,
+                                        "update_presence(void)", {}, calls))
         output.append(emit_function(binary, elf, model, model.tone_start, model.tone_end, "update_tone(void)",
                                     {}, calls, model.tone_scratch_words))
         if model.extra_tone:
