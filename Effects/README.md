@@ -106,6 +106,25 @@ C 側は `ampero_effect.h` をインクルードし、`AMPERO_EFFECT(init, proce
 
 SDRAM は長いディレイバッファなどに使えますが、自動ではクリアされず、同じグループの純正エフェクトも使う領域です。
 
+## Marshell50Jump の C 書き戻し実験
+
+`custom/marshell50jump/` に、AMP 19 の純正演算順序を保つ初版 C と const テーブルがあります。
+15 条件 × 40 ブロック、およびノブ変更・バイパス・再初期化で純正とビット一致しましたが、
+LLVM 19.1.7 での推定負荷は **約 27.4% 増加**しました。
+30% 削減の条件を満たさないため、追加最適化と本番組み込みの前で停止しています。
+既定の `selection.json` は変更していません。
+現状の custom replace では MCU のパラメータ表も変わるため、純正の代替として選択しないでください。
+`rewrite_of` による MCU 表を保持した差し替えは未実装です。
+
+```sh
+python -m unittest discover -s Tools/tests -v
+python Tools/effects/benchmark_marshell50jump.py --blocks 20
+```
+
+Unicorn と LLVM（clang、ld.lld、llvm-objcopy、llvm-objdump）が必要です。
+[解析・ノブ/状態マップ・測定条件・14〜18 への見通し](custom/marshell50jump/ANALYSIS.md)を参照してください。
+数値はエミュレータの命令コストによる推定で、実機測定ではありません。
+
 ## 必要なもの
 
 - Python 3.8 以降
