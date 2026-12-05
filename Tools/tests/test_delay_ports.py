@@ -31,6 +31,10 @@ EFFECTS = {
         (30, 40, 430, 0, 0), (100, 100, 21, 0, 1),
         (90, 40, 10, 1, 1), (25, 0, 3980, 0, 0),
     ),
+    'mag_eko': (
+        (30, 40, 430, 0, 0), (100, 100, 21, 0, 1),
+        (90, 40, 10, 1, 1), (25, 0, 3980, 0, 0),
+    ),
     'tube_eko': (
         (30, 40, 430, 0, 0), (100, 100, 21, 0, 1),
         (90, 40, 10, 1, 1), (25, 0, 3980, 0, 0),
@@ -56,6 +60,28 @@ class DelayPortTests(unittest.TestCase):
         stock, rewritten = (effect.process(block, on=on) for effect in pair)
         self.assertEqual(PACK(*stock), PACK(*rewritten), f'block {index}')
         return PACK(*stock) != PACK(*block)
+
+    def test_mag_eko_impulse_tail(self):
+        meta = be.load_custom('mag_eko')
+        original = (be.STOCK / meta['rewrite_of']).read_bytes()
+        with tempfile.TemporaryDirectory() as tmp:
+            port = be.compile_custom(meta, 'DLY', be.memory_map()['DLY'], Path(tmp))
+        pair = [em.EffectEmulator(blob, 'DLY') for blob in (original, port)]
+        for effect in pair:
+            effect.init((100, 100, 0, 0, 1))
+
+        heard_tail = False
+        for index in range(128):
+            block = [0.0] * em.BLOCK_FLOATS
+            if index in (0, 15, 31, 91):
+                block[28], block[83] = 0.9, -0.75
+            if index == 75:
+                for effect in pair:
+                    effect.set_knobs((100, 100, 0, 0, 0))
+            on = index < 48 or index >= 90
+            processed = self.compare_block(pair, block, on, index)
+            heard_tail |= 48 <= index < 75 and processed
+        self.assertTrue(heard_tail)
 
     def test_delays_match_stock_over_controls_and_wrap(self):
         regions = be.memory_map()
