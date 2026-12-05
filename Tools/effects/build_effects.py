@@ -20,6 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "Tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import softfloat_stubs  # noqa: E402
 from convert_algor import (  # noqa: E402
     LEGACY_SLOTS, TAG, TARGET_GROUP_ORDER, read_bin2c, write_bin2c)
 
@@ -249,7 +251,7 @@ def plan_slots():
     """Return {group: [slot, ...]} where slot is ("stock", entry) or ("custom", id)."""
     manifest = json.loads((STOCK / "manifest.json").read_text(encoding="utf-8"))
     selection = json.loads(SELECTION.read_text(encoding="utf-8")) if SELECTION.exists() else {}
-    unknown = set(selection) - set(GROUP_NUM) - {"_comment"}
+    unknown = set(selection) - set(GROUP_NUM) - {"_comment", "optimize"}
     if unknown:
         raise BuildError(f"selection.json: unknown groups {sorted(unknown)}; use {sorted(GROUP_NUM)}")
     plan = {}
@@ -279,6 +281,17 @@ def plan_slots():
             raise BuildError(f"{group}: at most 255 effects")
         plan[group] = slots
     return plan
+
+
+def optimize_table():
+    """softfloat_patches.json entries when selection.json has "optimize": true, else {}."""
+    selection = json.loads(SELECTION.read_text(encoding="utf-8")) if SELECTION.exists() else {}
+    flag = selection.get("optimize", False)
+    if not isinstance(flag, bool):
+        raise BuildError('selection.json "optimize" must be true or false')
+    if not flag:
+        return {}
+    return json.loads((STOCK / "softfloat_patches.json").read_text(encoding="utf-8"))
 
 
 # ---------------------------------------------------------------- outputs
@@ -356,13 +369,19 @@ def build(args):
     regions = memory_map()
     plan = plan_slots()
     metas = {ref: load_custom(ref) for slots in plan.values() for kind, ref in slots if kind == "custom"}
+    patch_table = optimize_table()
+    optimized = 0
     blobs = {}
     with tempfile.TemporaryDirectory() as tmp:
         built = {}
         for group, slots in plan.items():
             for slot, (kind, ref) in enumerate(slots):
                 if kind == "stock":
-                    blobs[group, slot] = (STOCK / ref["file"]).read_bytes()
+                    blob = (STOCK / ref["file"]).read_bytes()
+                    if ref["file"] in patch_table:
+                        blob = softfloat_stubs.patch_stock(blob, LEGACY_SLOTS[group][1], patch_table[ref["file"]])
+                        optimized += 1
+                    blobs[group, slot] = blob
                     continue
                 meta = metas[ref]
                 if group not in meta["groups"]:
@@ -385,7 +404,7 @@ def build(args):
     customs = sum(kind == "custom" for slots in plan.values() for kind, _ in slots)
     if args.check and stale:
         raise BuildError("out of date, run build_effects.py: " + ", ".join(map(str, stale)))
-    print(f"{sum(map(len, plan.values()))} effects ({customs} custom); "
+    print(f"{sum(map(len, plan.values()))} effects ({customs} custom, {optimized} optimized); "
           + (f"updated {', '.join(map(str, stale))}" if stale else "outputs already up to date"))
 
 

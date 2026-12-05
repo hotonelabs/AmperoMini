@@ -42,6 +42,28 @@ Effects/
 - `append`: グループの末尾に追加します。`NR` `EQ` `FX3_MOD` `DLY` `REVB` のみ可能です。
 - `FX1` `FX2_DRV` `AMP` の最後の 5 スロットは SoundClone 用で、ファームウェアが特別扱いしています。そのため、この 5 つは置き換えできず、これらのグループには追加もできません。`IR_CAB` は対象外です。
 
+## 純正エフェクトの高速化(`optimize`)
+
+純正エフェクトは倍精度 FPU のない Cortex-M4F 向けにコンパイルされています。そのため、`double` の演算はすべて整数命令によるソフトウェア計算(1 回あたり数十〜百数十命令)になっています。Ampero Mini の Cortex-M7 は倍精度 FPU を持っているので、それらのライブラリ関数をハードウェア命令の短いコードに置き換えることで、空き CPU を増やせます。
+
+```json
+{
+  "optimize": true,
+  "FX1": {}
+}
+```
+
+`selection.json` の最上位に `"optimize": true` を書いてビルドすると、`stock/softfloat_patches.json` に載っている純正エフェクトだけに置き換えが適用されます。
+
+- 置き換え対象の関数は、エミュレータでテストベクトルを実行し、ある 1 種類の演算(dadd、dmul、ddiv、dsqrt、変換、比較など)と全ケースでビット単位まで一致したものに限ります。
+- 置き換える範囲に外部から分岐や参照があるものは対象外です。
+- 置き換え後の音声出力がエミュレータ上で純正とビット単位で一致したエフェクトだけが表に載ります。
+- 表は `python Tools/effects/softfloat_patch.py report --write` で作り直せます(`pip install unicorn` と LLVM が必要、数十分かかります)。ビルド自体はこれらを必要としません。
+- `python Tools/effects/softfloat_patch.py verify FX3_MOD 4` で 1 つのエフェクトを詳しく確認できます。
+- `python Tools/effects/emulate.py rank` で、全純正エフェクトの推定 CPU 負荷(600 MHz に対する 1 ブロックあたりの割合)を一覧できます。
+
+数値はエミュレータの命令数から見積もったもので、実機の計測値ではありません。
+
 ## 自作エフェクトの作り方
 
 `Effects/custom/<フォルダ名>/` に `effect.json` と C ソースを置き、`selection.json` から `custom:<フォルダ名>` で参照します。
@@ -104,4 +126,7 @@ with custom effects (`replace`) or appends them (`append`, NR/EQ/FX3_MOD/DLY/REV
 FX1/FX2_DRV/AMP slots are SoundClone slots and stay as they are). Run `Tools/build_effects.cmd`, build both
 Keil projects, then run `Tools/pack_usb.cmd`. Custom effects are C sources built with clang/ld.lld for the
 group's fixed code address; see `sdk/ampero_effect.h` and `custom/example_trem/`. An empty selection
-reproduces the stock `ADSP_Algor.c` byte for byte.
+reproduces the stock `ADSP_Algor.c` byte for byte. `"optimize": true` in `selection.json` replaces the
+software double-precision library routines inside stock effects with Cortex-M7 FPU instructions, using the
+patch list in `stock/softfloat_patches.json` (made by `Tools/effects/softfloat_patch.py report --write`; only
+effects whose emulated output stays bit-identical are listed).
