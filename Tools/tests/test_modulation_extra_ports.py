@@ -17,6 +17,7 @@ class ExtraModulationPortTests(unittest.TestCase):
             'aozora_chorus': ('AozoraChorus', ('FX1', 'FX2_DRV', 'FX3_MOD')),
             'grand_choruium': ('GrandChoruium', ('FX1', 'FX2_DRV', 'FX3_MOD')),
             'grand_vibrato': ('GrandVibrato', ('FX1', 'FX2_DRV', 'FX3_MOD')),
+            'trem_jet': ('TremJet', ('FX3_MOD',)),
             'choruium_b': ('ChoruiumB', ('FX1', 'FX2_DRV', 'FX3_MOD')),
             'clean_octa': ('CleanOcta', ('FX1', 'FX2_DRV', 'FX3_MOD')),
         }
@@ -40,8 +41,20 @@ class ExtraModulationPortTests(unittest.TestCase):
         free_defaults = [k * 255 // 100 if m == 100 else k for k, m in zip(defaults, maxima)]
         free_maxima = [255 if m == 100 else 0 for m in maxima]
         cases = [free_defaults, [0] * len(maxima), free_maxima, defaults]
-        if maxima[-1] == 1:
-            cases.extend(([*free_defaults[:1], rate, *free_defaults[2:-1], 1] for rate in (0, 4, 10)))
+        names = [param['name'] for param in params]
+        sync_rates = [(i, names.index(name.removesuffix('Sync') + 'Rate'))
+                      for i, name in enumerate(names) if name.endswith('Sync')]
+        if sync_rates:
+            for rate in (0, 4, 10):
+                synced = free_defaults.copy()
+                for sync_index, rate_index in sync_rates:
+                    synced[sync_index], synced[rate_index] = 1, rate
+                cases.append(synced)
+        if len(sync_rates) > 1:
+            for sync_index, rate_index in sync_rates:
+                synced = free_defaults.copy()
+                synced[sync_index], synced[rate_index] = 1, 4
+                cases.append(synced)
         pack = struct.Struct('<128f').pack
         for effect in pair:
             effect.init(cases[0], tap_ms=413)

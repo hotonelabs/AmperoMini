@@ -1,10 +1,26 @@
-"""Regenerate additional stock chorus, vibrato, pitch and acoustic effects."""
+"""Regenerate additional stock modulation, pitch and acoustic effects."""
 
 from regenerate_fuzz import generate
 from regenerate_modulation import ARCSINE, CLEAR, HEADER, SINE, rate_curve, stack_controls
 
 
 def regenerate():
+    generate('TremJet', 8, None, 0x41A24, 0x40F6E,
+             '24593a1a2c7b6a9f964f7a4a7e906776fe0a15cf04c4d1a57f9ddbc4a0275c3e',
+             group='FX3_MOD', filename='trem_jet.c', lut_words=1, state_words=440,
+             calls={0x404B2: CLEAR, 0x405EC: SINE}, header='mix.h',
+             stack_args={**stack_controls('r11', 'r0', 120),
+                         'r0, [sp, #0x40]': 'r0 = (uintptr_t)data;'},
+             process_replacements={
+                 0x40B2C: (0x40B30, ';'),
+                 0x40D50: (0x40DA8,
+                           's17 *= 0x1.99999ap-1f;\n    '
+                           's29 = mix_trem_jet(s17, s0);\n    '
+                           'r0 = to_bits(mix_trem_jet(s17, s28));'),
+             },
+             extra_tables=rate_curve(0x41624),
+             params=[('Flg Depth', 100, 50), ('Flg Rate', 100, 20), ('Feedback', 100, 30),
+                     ('Trm Depth', 100, 70), ('Trm Rate', 100, 30), ('Flg Sync', 1, 0), ('Trm Sync', 1, 0)])
     generate('ShiverT', 11, None, 0x411D4, 0x40CD6,
              '71e670a29b49d52a21ec567b8d373a25c0d316b29cf951a3a1fbf983879b872b',
              group='FX3_MOD', filename='shiver_t.c', lut_words=1, state_words=512,
