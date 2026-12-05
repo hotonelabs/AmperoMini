@@ -20,14 +20,19 @@ class DrivePortsTests(unittest.TestCase):
             ('zengarden', 24, 3),
             ('magict', 34, 13),
             ('bluesbutter', 35, 14),
+            ('greendrive', 21, 0),
+            ('screamood', 23, 2),
+            ('teleline', 15, 31, 23),
+            ('satisfaction', 16, 32, 24),
+            ('gatedboost', 52, 52),
         )
         defaults = em.default_knobs()
         regions = be.memory_map()
         signals = em.test_signal(80)
         packed = struct.Struct('<128f')
         with tempfile.TemporaryDirectory() as work:
-            for name, fx1, fx2 in slots:
-                for group, slot in (('FX1', fx1), ('FX2_DRV', fx2)):
+            for name, *group_slots in slots:
+                for group, slot in zip(('FX1', 'FX2_DRV', 'FX3_MOD'), group_slots):
                     with self.subTest(group=group, slot=slot):
                         info = be.load_custom(f'{name}_{group.lower()}')
                         original = (be.STOCK / info['rewrite_of']).read_bytes()

@@ -18,12 +18,12 @@ MEMORY_TYPES = {
 FLOAT_OPS = {'vmul': '*', 'vnmul': '*', 'vadd': '+', 'vsub': '-', 'vdiv': '/'}
 SIMPLE_INTEGERS = {'and': '&', 'orr': '|', 'eor': '^', 'mul': '*'}
 OPCODES = {
-    'push', 'pop', 'sub', 'subs', 'subw', 'add', 'adds', 'addw', 'mov', 'movs',
+    'push', 'pop', 'sub', 'subs', 'subw', 'rsb', 'rsbs', 'add', 'adds', 'addw', 'mov', 'movs',
     'movw', 'movt', 'mvn', 'cmp', 'cmn', 'tst', 'b', 'cbz', 'cbnz',
     'bl', 'vpush', 'vpop', 'vmov', 'vmla', 'vmls', 'vnmla', 'vnmls',
     'vneg', 'vabs', 'vsqrt', 'vcvt', 'vcmp', 'vcmpe', 'vmrs', 'vstmia',
     'nop', 'bx', 'ldrd', 'strd', 'lsrs', 'lsls', 'asrs', 'lsl', 'lsr', 'asr',
-    'bic', 'uxth', 'uxtb', 'sxth', 'sxtb',
+    'bic', 'uxth', 'uxtb', 'sxth', 'sxtb', 'udiv', 'mls',
 } | MEMORY_TYPES.keys() | FLOAT_OPS.keys() | SIMPLE_INTEGERS.keys()
 REGISTER = re.compile(r'(?:r\d+|lr|sp)')
 ADDRESS = re.compile(r'\[(\w+)(?:, (.*))?\](!)?')
@@ -146,6 +146,10 @@ def emit_instruction(address, op, arg, literal, fword, calls):
         line = f'{dest} = {value};'
         if mnemonic == 'movs':
             line += f' z = ({dest} == 0); n = ((int32_t){dest} < 0);'
+    elif mnemonic == 'udiv':
+        line = f'{dest} = {parts[2]} ? (uint32_t){parts[1]} / (uint32_t){parts[2]} : 0u;'
+    elif mnemonic == 'mls':
+        line = f'{dest} = (uint32_t){parts[3]} - (uint32_t){parts[1]} * (uint32_t){parts[2]};'
     elif mnemonic in ('uxth', 'uxtb', 'sxth', 'sxtb'):
         typ = {'uxth': 'uint16_t', 'uxtb': 'uint8_t', 'sxth': 'int16_t', 'sxtb': 'int8_t'}[mnemonic]
         line = f'{dest} = ({typ}){parts[1]};'
@@ -163,15 +167,18 @@ def emit_instruction(address, op, arg, literal, fword, calls):
         if mnemonic.endswith('s'):
             line = (f'c = ((uint32_t){source} >> {carry}) & 1; {line} '
                     f'z = ({dest} == 0); n = ((int32_t){dest} < 0);')
-    elif mnemonic in ('add', 'adds', 'addw', 'sub', 'subs', 'subw', 'bic') or mnemonic in SIMPLE_INTEGERS:
+    elif mnemonic in ('add', 'adds', 'addw', 'sub', 'subs', 'subw', 'rsb', 'rsbs', 'bic') or mnemonic in SIMPLE_INTEGERS:
         left = parts[1] if len(parts) > 2 else dest
         right = immediate(', '.join(parts[2:]) if len(parts) > 2 else parts[1])
         operation = mnemonic[:3]
+        if operation == 'rsb':
+            left, right = right, left
+            operation = 'sub'
         operator = {'add': '+', 'sub': '-', 'bic': '&', **SIMPLE_INTEGERS}[operation]
         if mnemonic == 'bic':
             right = f'~(uint32_t)({right})'
         line = f'{dest} = {left} {operator} ({right});'
-        if mnemonic in ('adds', 'subs'):
+        if mnemonic in ('adds', 'subs', 'rsbs'):
             line = f'flags_{operation}({left}, {right}, &n, &z, &c, &v); {line}'
     elif mnemonic in ('cmp', 'cmn'):
         operation = 'sub' if mnemonic == 'cmp' else 'add'

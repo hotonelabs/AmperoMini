@@ -2,6 +2,8 @@
 #ifndef AMPERO_STOCK_DRIVE_EXP_H
 #define AMPERO_STOCK_DRIVE_EXP_H
 
+#include "stock_lfo.h"
+
 static inline float stock_drive_exp(float x)
 {
     static const float correction[4] = {1.0f, 0x1.306p+0f, 0x1.6ap+0f, 0x1.ae8p+0f};
@@ -42,5 +44,19 @@ static inline float stock_drive_exp(float x)
     const float first_scale = from_bits((uint32_t)(first + 127) << 23);
     const float second_scale = from_bits((uint32_t)(second + 127) << 23);
     return second_scale * (first_scale * value);
+}
+/* Satisfaction uses this polynomial with a cutoff angle below pi/4. */
+static inline float stock_cutoff_tangent(float angle)
+{
+    if ((to_bits(angle) << 1) < 0x73000000u)
+        return angle;
+
+    const float squared = angle * angle;
+    float p = from_bits(0x3b066d0cu) + squared * from_bits(0x3c22e9bbu);
+    p = from_bits(0x3cce768au) + squared * p;
+    p = from_bits(0x3d59b5acu) + squared * p;
+    p = from_bits(0x3e08a135u) + squared * p;
+    p = from_bits(0x3eaaaa29u) + squared * p;
+    return angle + angle * (p * squared);
 }
 #endif
