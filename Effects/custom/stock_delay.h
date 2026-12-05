@@ -35,6 +35,54 @@ static inline float stock_delay_low_pass(DelayLowPass *filter, float input,
     return output;
 }
 
+typedef struct {
+    float input[3];
+    float output[3];
+} ThirdOrderFilter;
+
+typedef struct {
+    float b[4];
+    float a[3];
+} ThirdOrderCoefficients;
+
+typedef struct {
+    float b[3];
+    float a[2];
+} BiquadCoefficients;
+
+static inline float stock_delay_biquad(float input, DelayLowPass *filter, const BiquadCoefficients *coeff)
+{
+    float value = input * coeff->b[0];
+    value = value + filter->input[0] * coeff->b[1];
+    value = value + filter->input[1] * coeff->b[2];
+    value = value - filter->output[0] * coeff->a[0];
+    value = value - filter->output[1] * coeff->a[1];
+    filter->input[1] = filter->input[0];
+    filter->input[0] = input;
+    filter->output[1] = filter->output[0];
+    filter->output[0] = value;
+    return value;
+}
+
+static inline float stock_delay_third_order(float input, ThirdOrderFilter *filter,
+                         const ThirdOrderCoefficients *coeff)
+{
+    float value = input * coeff->b[0];
+    value = value + filter->input[0] * coeff->b[1];
+    value = value + filter->input[1] * coeff->b[2];
+    value = value + filter->input[2] * coeff->b[3];
+    value = value - filter->output[0] * coeff->a[0];
+    value = value - filter->output[1] * coeff->a[1];
+    value = value - filter->output[2] * coeff->a[2];
+    filter->input[2] = filter->input[1];
+    filter->input[1] = filter->input[0];
+    filter->input[0] = input;
+    filter->output[2] = filter->output[1];
+    filter->output[1] = filter->output[0];
+    filter->output[0] = value;
+    return value;
+}
+
 static inline float stock_delay_frames(uint16_t time, bool sync, uint16_t tap,
                                        float max_frames)
 {
