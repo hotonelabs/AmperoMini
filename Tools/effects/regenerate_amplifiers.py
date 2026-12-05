@@ -112,6 +112,14 @@ MODELS = {
         0x313A8, 0x315E0, 0x32210, 0x32EB4,
         GAIN_TONE, (50, 50, 50, 63, 33, 35), presence_start=0x320A0, presence_end=0x321B8, smooth_presence=True,
     ),
+    "25_Marshell800": Model(
+        "9c805b9046fbc93629491d8a2a5e789a2b099df2cd78e8157478f2fa14688275",
+        0x317F4, 0x31814, 0x31CFC, 0x1C8 // 4, 17, 0,
+        0x30FDC, 0x3118C, 0x31EF8, 0x3239C,
+        GAIN_TONE, (77, 50, 50, 50, 50, 50),
+        presence_start=0x31E04, presence_end=0x31EA0, smooth_presence=True,
+        extra_tone=(0x31CFC, 0x31E04),
+    ),
     "29_Marshell900": Model(
         "55eb57f3add01dea42bb4a7868a23c0e4a82fc9b7208010e42edfd190daa419a",
         0x30C92, 0x30C9C, 0x30FAA, 0x1C0 // 4, 23, 0,
