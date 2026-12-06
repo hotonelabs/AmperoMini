@@ -3,8 +3,8 @@
 
 #include "stock_delay.h"
 
-/* Unsynchronized rate curve shared by the stock SweepEko and TremEko. */
-static const float delay_mod_rate_curve[] = {
+/* Stock response curve for SweepEko and TremEko rate and LofiEko crush. */
+static const float delay_mod_curve[] = {
     0.00000f, 0.00000f, 0.00000f, 0.00000f, 0.00000f, 0.00000f, 0.00000f, 0.00001f,
     0.00001f, 0.00002f, 0.00003f, 0.00005f, 0.00006f, 0.00008f, 0.00011f, 0.00014f,
     0.00017f, 0.00021f, 0.00026f, 0.00031f, 0.00037f, 0.00043f, 0.00051f, 0.00059f,
@@ -39,6 +39,12 @@ static const float delay_mod_rate_curve[] = {
     0.94142f, 0.95295f, 0.96457f, 0.97629f, 0.98810f, 1.00000f, 1.00000f, 1.00000f,
 };
 
+static inline float stock_delay_mod_curve(uint16_t knob)
+{
+    const unsigned last = sizeof delay_mod_curve / sizeof delay_mod_curve[0] - 1;
+    return delay_mod_curve[knob <= last ? knob : last];
+}
+
 static inline float stock_delay_mod_rate(uint16_t knob, bool sync, uint16_t tap,
                                          float minimum, float span)
 {
@@ -48,9 +54,7 @@ static inline float stock_delay_mod_rate(uint16_t knob, bool sync, uint16_t tap,
         return 1.0f / period;
     }
 
-    const unsigned last = sizeof delay_mod_rate_curve / sizeof delay_mod_rate_curve[0] - 1;
-    const unsigned index = knob <= last ? knob : last;
-    return minimum + delay_mod_rate_curve[index] * span;
+    return minimum + stock_delay_mod_curve(knob) * span;
 }
 
 #endif

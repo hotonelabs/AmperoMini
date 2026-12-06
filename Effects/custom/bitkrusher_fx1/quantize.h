@@ -14,7 +14,7 @@ static inline uint32_t round_positive(float value)
     return (uint32_t)(int32_t)rounded;
 }
 
-/* The smoothed bit control is rounded to an integer from 1 through 16. */
+/* Callers pass an integral exponent derived from the smoothed bit control. */
 static inline float quantization_levels(float exponent)
 {
     return from_bits(((uint32_t)exponent + 127u) << 23);
