@@ -1,6 +1,6 @@
 # 純正エフェクトの C 移植
 
-通常の差し替え対象 232 枠のうち 223 枠に C 版があり、9 枠が未移植です。
+通常の差し替え対象 232 枠のうち 228 枠に C 版があり、4 枠が未移植です。
 IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキャプチャを扱う専用枠です。
 
 | グループ | 移植済み | 対象 |
@@ -8,10 +8,10 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
 | NR | 2 | 2 |
 | FX1 | 55 | 55 |
 | FX2_DRV | 55 | 55 |
-| AMP | 50 | 55 |
+| AMP | 54 | 55 |
 | EQ | 7 | 7 |
 | FX3_MOD | 30 | 30 |
-| DLY | 13 | 17 |
+| DLY | 14 | 17 |
 | REVB | 11 | 11 |
 
 ## ビルドで選ぶ
@@ -28,12 +28,15 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "0": "custom:tweedlux_amp",
       "1": "custom:basemannorm_amp",
       "2": "custom:blacktwin_amp",
+      "3": "custom:voxy30hwnorm_amp",
       "4": "custom:jazzclean_amp",
       "5": "custom:emperorclean_amp",
       "6": "custom:superstarclean_amp",
+      "7": "custom:glacianclean_amp",
       "8": "custom:tweedprince_amp",
       "9": "custom:blackprince_amp",
       "10": "custom:basemanbright_amp",
+      "11": "custom:voxy30hwtb_amp",
       "12": "custom:emperordrive_amp",
       "13": "custom:superstardrive_amp",
       "14": "custom:marshell45_amp",
@@ -50,6 +53,7 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "25": "custom:marshell800_amp",
       "26": "custom:frymanb1_amp",
       "27": "custom:frymanb2_amp",
+      "28": "custom:glaciandrive_amp",
       "29": "custom:marshell900_amp",
       "30": "custom:dizzlevhb_amp",
       "31": "custom:dizzlevhs_amp",
@@ -239,6 +243,7 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "5": "custom:tube_eko",
       "6": "custom:backmask",
       "7": "custom:ping_pong",
+      "8": "custom:multi_eko",
       "9": "custom:slapback",
       "11": "custom:sweep_eko",
       "12": "custom:trem_eko",
