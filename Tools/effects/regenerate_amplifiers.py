@@ -154,6 +154,27 @@ MODELS = {
         GAIN_TONE, (60, 50, 50, 50, 28, 40),
         presence_start=0x322A0, presence_end=0x32354, smooth_presence=True,
     ),
+    "38_MesseIVLead1": Model(
+        "5045549a387f8e80eb15b70ab053946b93c012148fb302f3e2b3ce7e671057f7",
+        0x31DC2, 0x31DC4, 0x32082, 0x29C // 4, 15, 1,
+        0x31434, 0x3161C, 0x322B4, 0x32B58,
+        GAIN_TONE, (65, 50, 50, 35, 40, 50),
+        presence_start=0x32154, presence_end=0x3225A, smooth_presence=True,
+    ),
+    "39_MesseIVLead2": Model(
+        "44b42e93f6c030d37a592bd648dc4f47cefc8eb24eef7ec79da215aa3cb43284",
+        0x31D94, 0x31D94, 0x32052, 0x29C // 4, 15, 1,
+        0x3145C, 0x315C4, 0x32284, 0x32B28,
+        GAIN_TONE, (50, 50, 50, 50, 50, 50),
+        presence_start=0x32124, presence_end=0x3222A, smooth_presence=True,
+    ),
+    "40_MesseIVLead3": Model(
+        "78a9a0bd938d5276f40bf2698f0c449aafd8cb136c18de76dbc778a8cbeb5044",
+        0x31DBC, 0x31DBC, 0x3207A, 0x29C // 4, 15, 1,
+        0x31484, 0x315EC, 0x322AC, 0x32B50,
+        GAIN_TONE, (50, 50, 50, 50, 50, 50),
+        presence_start=0x3214C, presence_end=0x32252, smooth_presence=True,
+    ),
     "41_TangerineR100": Model(
         "fb1b334853c1cb02b98f510fd935fa7006a34a3bc1de6c9c2c06b4422974629b",
         0x30BCC, 0x30BD8, 0x30D82, 0x300 // 4, 4, 0,
