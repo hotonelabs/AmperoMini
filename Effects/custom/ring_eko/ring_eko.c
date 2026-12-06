@@ -3,6 +3,7 @@
 #include "../stock_thumb_math.h"
 #pragma clang fp contract(off)
 #include "../stock_delay.h"
+#include "../stock_delay_tone.h"
 #include "../stock_lfo.h"
 
 enum {
@@ -40,43 +41,10 @@ static void clear_delay(void)
     state.cleared = true;
 }
 
-/* The tone mapping feeds tan() angles between 0.035 and 0.357 radians. */
-static float tone_tangent(float angle)
-{
-    const double x = (double)angle;
-    const double squared = x * x;
-    const double fourth = squared * squared;
-    double odd = -0x1.375cbdb605373p-16;
-    odd = 0x1.47e88a03792a6p-14 + fourth * odd;
-    odd = 0x1.344d8f2f26501p-11 + fourth * odd;
-    odd = 0x1.d6d22c9560328p-9 + fourth * odd;
-    odd = 0x1.664f48406d637p-6 + fourth * odd;
-    odd = 0x1.111111110fe7ap-3 + fourth * odd;
-    double even = 0x1.b2a7074bf7ad4p-16;
-    even = 0x1.2b80f32f0a7e9p-14 + fourth * even;
-    even = 0x1.026f71a8d1068p-12 + fourth * even;
-    even = 0x1.7dbc8fee08315p-10 + fourth * even;
-    even = 0x1.226e3e96e8493p-7 + fourth * even;
-    even = 0x1.ba1ba1bb341fep-5 + fourth * even;
-    const double cubic = squared * x;
-    const double correction = squared * (cubic * (odd + squared * even));
-    return (float)(x + (correction + 0x1.5555555555563p-2 * cubic));
-}
-
 static DelayLowPassCoefficients tone_coefficients(float tone)
 {
-    const float damping = 0x1.69fbe8p-1f;
     const float angle = (500.0f + tone * 4500.0f) * 0x1.921fb6p+1f / 44100.0f;
-    const float tangent = tone_tangent(angle);
-    const float squared = tangent * tangent;
-    const float weighted = squared * damping;
-    const float scale = 1.0f / ((tangent + weighted) + damping);
-    DelayLowPassCoefficients coefficients;
-    coefficients.end = weighted * scale;
-    coefficients.middle = coefficients.end * 2.0f;
-    coefficients.feedback1 = (0x1.69fbe8p+0f * (squared - 1.0f)) * scale;
-    coefficients.feedback2 = ((weighted - tangent) + damping) * scale;
-    return coefficients;
+    return stock_delay_tone(angle);
 }
 
 /* The sample counter keeps advancing after the first cycle. For large angles,
