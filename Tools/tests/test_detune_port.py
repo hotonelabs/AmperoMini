@@ -10,7 +10,10 @@ from test_marshell50jump import HAVE_TOOLS, be, em
 @unittest.skipUnless(HAVE_TOOLS and em is not None, 'LLVM and Unicorn are needed')
 class DetuneTests(unittest.TestCase):
     def test_delay_history_controls_and_reset(self):
-        for group in ('FX1', 'FX2_DRV', 'FX3_MOD'):
+        reset_block = 80
+        changes = {13: [0, 255, 0], 48: [127, 0, 255],
+                   reset_block: [255, 255, 0], 132: [128, 50, 50]}
+        for group, slot in (('FX1', 41), ('FX2_DRV', 41), ('FX3_MOD', 4)):
             with self.subTest(group=group), tempfile.TemporaryDirectory() as work:
                 meta = be.load_custom('detune_' + group.lower())
                 stock = em.EffectEmulator((be.STOCK / meta['rewrite_of']).read_bytes(), group)
@@ -23,19 +26,14 @@ class DetuneTests(unittest.TestCase):
                 preceding_samples = struct.pack('<4096f', *(i / 4096 for i in range(4096)))
                 for effect in effects:
                     effect.m.mem_write(sdram - len(preceding_samples), preceding_samples)
-                    effect.init(em.default_knobs()[group][4 if group == 'FX3_MOD' else 41])
+                    effect.init(em.default_knobs()[group][slot])
 
-                for index, block in enumerate(em.test_signal(144)):
+                for index, block in enumerate(em.test_signal(158)):
                     for effect in effects:
-                        if index == 13:
-                            effect.set_knobs([0, 255, 0])
-                        if index == 48:
-                            effect.set_knobs([127, 0, 255])
-                        if index == 72:
-                            effect.set_knobs([255, 255, 0])
+                        if index in changes:
+                            effect.set_knobs(changes[index])
+                        if index == reset_block:
                             effect._call(effect.init_fn, (em.KNOB_ADDR, em.TAP_ADDR))
-                        if index == 128:
-                            effect.set_knobs([128, 50, 50])
                     if index == 39:
                         block = []
                     elif index % 11 == 3:
