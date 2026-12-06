@@ -82,8 +82,9 @@ def instruction_costs(blob, base):
         subprocess.run([be.tool("llvm-objcopy"), "-I", "binary", "-O", "elf32-littlearm",
                         "--rename-section", ".data=.text,alloc,load,code,readonly", str(path), str(elf)],
                        check=True)
+        # Decode the double-precision instructions emitted for the RT1052 as well as stock FPv4-SP.
         text = subprocess.run([be.tool("llvm-objdump"), "-d", "--triple=thumbv7em-none-eabi",
-                               "--mattr=+vfp4d16sp,+dsp", f"--adjust-vma=0x{base:X}", str(elf)],
+                               "--mattr=+fp-armv8,+dsp", f"--adjust-vma=0x{base:X}", str(elf)],
                               capture_output=True, text=True).stdout
     table, targets = {}, set()
     for line in text.splitlines():
