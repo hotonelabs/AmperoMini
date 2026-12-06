@@ -1,6 +1,6 @@
 # 純正エフェクトの C 移植
 
-通常の差し替え対象 232 枠のうち 228 枠に C 版があり、4 枠が未移植です。
+通常の差し替え対象 232 枠のうち 232 枠に C 版があり、0 枠が未移植です。
 IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキャプチャを扱う専用枠です。
 
 | グループ | 移植済み | 対象 |
@@ -8,10 +8,10 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
 | NR | 2 | 2 |
 | FX1 | 55 | 55 |
 | FX2_DRV | 55 | 55 |
-| AMP | 54 | 55 |
+| AMP | 55 | 55 |
 | EQ | 7 | 7 |
 | FX3_MOD | 30 | 30 |
-| DLY | 14 | 17 |
+| DLY | 17 | 17 |
 | REVB | 11 | 11 |
 
 ## ビルドで選ぶ
@@ -73,6 +73,7 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "45": "custom:dizzlevhsplus_amp",
       "46": "custom:bogerxtredm_amp",
       "47": "custom:alchemypre_amp",
+      "48": "custom:ampageclassic_amp",
       "49": "custom:ampagefilp_amp",
       "50": "custom:voxybass_amp",
       "51": "custom:messebass400_amp",
@@ -245,10 +246,13 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "7": "custom:ping_pong",
       "8": "custom:multi_eko",
       "9": "custom:slapback",
+      "10": "custom:vintage_rack",
       "11": "custom:sweep_eko",
       "12": "custom:trem_eko",
       "13": "custom:lofi_eko",
-      "14": "custom:ring_eko"
+      "14": "custom:ring_eko",
+      "15": "custom:ekoverb_dly",
+      "16": "custom:delay_2290_mod"
     }
   },
   "EQ": {
