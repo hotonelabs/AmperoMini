@@ -13,6 +13,8 @@ import build_effects as be
 from regenerate_amplifiers import MODELS
 from regenerate_baseman import MODELS as BASEMAN_MODELS
 
+VOXY30HW_MODELS = ("03_Voxy30HWNorm", "11_Voxy30HWTB")
+
 try:
     import emulate as em
 except ImportError:
@@ -26,7 +28,7 @@ HAVE_TOOLS = all(shutil.which(tool) or shutil.which(f"{tool}-18")
 class AmplifierPortTests(unittest.TestCase):
     def test_outputs_and_live_controls_match_each_stock_amp(self):
         with tempfile.TemporaryDirectory() as temp:
-            for stem in (*MODELS, *BASEMAN_MODELS):
+            for stem in (*MODELS, *BASEMAN_MODELS, *VOXY30HW_MODELS):
                 slot, name = stem.split("_", 1)
                 with self.subTest(slot=slot, name=name):
                     meta = be.load_custom(f"{name.lower()}_amp")
@@ -38,7 +40,7 @@ class AmplifierPortTests(unittest.TestCase):
                     port_amp = em.EffectEmulator(binary, "AMP")
                     defaults = em.default_knobs()["AMP"][int(slot)]
                     maxima = [255 if param["max"] == 100 else param["max"] for param in meta["params"]]
-                    mixed = [13, 89, 23, 67, 41, 11][:len(maxima)]
+                    mixed = [min(value, maximum) for value, maximum in zip((13, 89, 23, 67, 41, 11), maxima)]
                     cases = (defaults, [0] * len(maxima), maxima, mixed)
                     for knobs in cases:
                         with self.subTest(knobs=knobs):
