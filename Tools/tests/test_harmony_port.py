@@ -19,7 +19,7 @@ class HarmonyPortTests(unittest.TestCase):
                 blob = be.compile_custom(meta, group, be.memory_map()[group], Path(work))
                 port = em.EffectEmulator(blob, group)
                 for effect in (stock, port):
-                    effect.init([12, 12, 127, 127, 127])
+                    effect.init([12, 12, 50, 50, 50])
 
                 for index, block in enumerate(signals):
                     if 65 <= index < 140 and index % 3 == 2:
@@ -32,7 +32,7 @@ class HarmonyPortTests(unittest.TestCase):
                             effect.set_knobs([0, 0, 0, 255, 255])
                             effect._call(effect.init_fn, (em.KNOB_ADDR, em.TAP_ADDR))
 
-                    on = index % 29 < 26
+                    on = index % 29 < 27
                     expected = struct.pack('<128f', *stock.process(block, on=on))
                     actual = struct.pack('<128f', *port.process(block, on=on))
                     self.assertEqual(expected, actual, f'{group} block {index}')
