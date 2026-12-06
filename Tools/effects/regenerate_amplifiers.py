@@ -235,6 +235,13 @@ MODELS = {
         presence_start=0x32164, presence_end=0x32266, smooth_presence=True,
         extra_tone=(0x32028, 0x32108),
     ),
+    "46_BogerXTRedM": Model(
+        "d59caac51ee3bcf0abcd6e057f3751b95153cf59709313cb62e8bfd29f2decad",
+        0x3202E, 0x32034, 0x322D6, 0x37C // 4, 15, 0,
+        0x31532, 0x31724, 0x3251C, 0x32DC0,
+        GAIN_TONE, (50, 50, 50, 50, 50, 50),
+        presence_start=0x323A8, presence_end=0x324C0, smooth_presence=True,
+    ),
     "49_AmpageFilp": Model(
         "32498bac7fc73da1341bb628c8b934006062ce5a53a3abba87f48b1a69fcc76a", 0x30B5A, 0x30B68, 0x310C8, 0x170 // 4, 9, 2,
         0x30690, 0x307B8, 0x3110C, 0x311B0,
