@@ -20,6 +20,22 @@ TOUCHER_BINS = {
 }
 
 
+PEDAL_WAH_BINS = {
+    'VoxyWah': {
+        'FX1': (10, '38f2d6cac2ad7fbe45cecd8c7dbb2bb6455e93780ed65029218453e1d1e47e29'),
+        'FX2_DRV': (26, '6324f9f2d18bcd19b3d11feb7844fd19d073ebf82065d8a67167ae4c9b134208'),
+    },
+    'CryWah': {
+        'FX1': (11, '645ba47a95c465fbaf4a4ebf2afb2aca7792f6399d1ae622cbbe228b5a3e8153'),
+        'FX2_DRV': (27, '3331089e54fcb96b9fcad4cb9eef91f01cd874cf4c672d1f1faeea16aa35adfb'),
+    },
+    'BassPress': {
+        'FX1': (12, '59daf39a843bea1c559c6c29d36b6b909379a949aac711e7e8c4893044828118'),
+        'FX2_DRV': (28, 'db09e10aa65a5f0f8f7c37490f84c1776d02418f84839a40d2786b298281f20e'),
+    },
+}
+
+
 def write_metadata(name, bins, controls):
     source = f'{name.lower()}_fx1'
     filename = f'{name.lower()}.c'
@@ -71,6 +87,10 @@ def regenerate():
         ('Sens', 100, 50), ('Range', 100, 80), ('Q', 100, 50), ('Mix', 100, 100), ('Mode', 1, 0),
     ]
     write_metadata('Toucher', TOUCHER_BINS, controls)
+
+    controls = [('Range', 100, 50), ('Q', 100, 50), ('Volume', 100, 50)]
+    for name, bins in PEDAL_WAH_BINS.items():
+        write_metadata(name, bins, controls)
 
 
 if __name__ == '__main__':

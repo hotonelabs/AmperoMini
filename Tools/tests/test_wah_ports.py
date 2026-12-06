@@ -82,3 +82,39 @@ class WahPortTests(unittest.TestCase):
         for index, block in enumerate(signal[:10]):
             expected, actual = (pack(*effect.process(block)) for effect in pair)
             self.assertEqual(expected, actual, f'reset block {index}')
+
+    def test_pedal_wahs_in_every_stock_slot(self):
+        positions = [
+            [0, 255, 255], [127, 0, 123], [128, 255, 255],
+            [255, 123, 255], [0, 255, 255], [91, 141, 154],
+        ]
+        signal = list(em.test_signal(180))
+        regions = be.memory_map()
+        with tempfile.TemporaryDirectory() as directory:
+            for model, slot in [('voxywah', 10), ('crywah', 11), ('basspress', 12)]:
+                for group, index in [('FX1', slot), ('FX2_DRV', slot + 16)]:
+                    with self.subTest(effect=model, group=group):
+                        meta = be.load_custom(f'{model}_{group.lower()}')
+                        blob = be.compile_custom(meta, group, regions[group], Path(directory))
+                        stock = (be.STOCK / meta['rewrite_of']).read_bytes()
+                        pair = (em.EffectEmulator(stock, group), em.EffectEmulator(blob, group))
+                        defaults = em.default_knobs()[group][index]
+                        self.compare_pedal_wah(pair, defaults, signal, positions)
+
+    def compare_pedal_wah(self, pair, defaults, signal, positions):
+        for effect in pair:
+            effect.init(defaults)
+        pack = struct.Struct('<128f').pack
+        for index, block in enumerate(signal):
+            if index % 29 == 19 and index // 29 < len(positions):
+                for effect in pair:
+                    effect.set_knobs(positions[index // 29])
+            on = index % 13 != 8
+            expected, actual = (pack(*effect.process(block, on=on)) for effect in pair)
+            self.assertEqual(expected, actual, f'block {index}')
+        for effect in pair:
+            effect.set_knobs([255, 71, 213])
+            effect._call(effect.init_fn, (em.KNOB_ADDR, em.TAP_ADDR))
+        for index, block in enumerate(signal[:10]):
+            expected, actual = (pack(*effect.process(block)) for effect in pair)
+            self.assertEqual(expected, actual, f'reset block {index}')
