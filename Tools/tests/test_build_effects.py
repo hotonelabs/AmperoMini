@@ -78,6 +78,14 @@ class SelectionTests(unittest.TestCase):
                 with self.assertRaisesRegex(be.BuildError, message):
                     be.plan_slots()
 
+    def test_rewrite_can_keep_a_long_stock_name(self):
+        self.use({"AMP": {"replace": {"24": "custom:soloist100crunch_amp"}}})
+        metas = {}
+        plan = be.plan_slots(metas)
+        self.assertEqual(plan["AMP"][24], ("rewrite", "soloist100crunch_amp"))
+        self.assertEqual(metas["soloist100crunch_amp"]["name"], "Soloist100Crunch")
+        self.assertNotIn("Soloist100Crunch", be.mcu_table(plan, metas))
+
     @unittest.skipUnless(HAVE_LLVM, "clang, ld.lld and llvm-objcopy are needed")
     def test_custom_effect_replaces_and_appends(self):
         self.use({"FX1": {"replace": {"49": "custom:example_trem"}},

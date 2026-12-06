@@ -150,10 +150,14 @@ def load_custom(effect_id):
         raise BuildError(f"custom:{effect_id}: {meta_path.relative_to(ROOT)} not found")
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     name = meta.get("name", "")
-    if not (1 <= len(name) <= MAX_NAME and all(32 <= ord(c) < 127 for c in name)):
+    rewrite = "rewrite_of" in meta
+    if not isinstance(name, str) or not name or any(not 32 <= ord(c) < 127 for c in name):
+        raise BuildError(f"custom:{effect_id}: name must be nonempty printable ASCII")
+    # Stock rewrites retain the original descriptor string and skip the MCU custom name field.
+    if not rewrite and len(name) > MAX_NAME:
         raise BuildError(f"custom:{effect_id}: name must be 1-{MAX_NAME} ASCII characters")
     params = meta.get("params", [])
-    max_params = MAX_REWRITE_PARAMS if "rewrite_of" in meta else MAX_PARAMS
+    max_params = MAX_REWRITE_PARAMS if rewrite else MAX_PARAMS
     if len(params) > max_params:
         raise BuildError(f"custom:{effect_id}: at most {max_params} params")
     for i, p in enumerate(params):
