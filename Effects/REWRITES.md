@@ -1,17 +1,17 @@
 # 純正エフェクトの C 移植
 
-通常の差し替え対象 232 枠のうち 181 枠に C 版があり、51 枠が未移植です。
+通常の差し替え対象 232 枠のうち 201 枠に C 版があり、31 枠が未移植です。
 IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキャプチャを扱う専用枠です。
 
 | グループ | 移植済み | 対象 |
 |---|---:|---:|
 | NR | 2 | 2 |
-| FX1 | 50 | 55 |
-| FX2_DRV | 50 | 55 |
-| AMP | 25 | 55 |
+| FX1 | 51 | 55 |
+| FX2_DRV | 51 | 55 |
+| AMP | 41 | 55 |
 | EQ | 7 | 7 |
-| FX3_MOD | 27 | 30 |
-| DLY | 9 | 17 |
+| FX3_MOD | 28 | 30 |
+| DLY | 10 | 17 |
 | REVB | 11 | 11 |
 
 ## ビルドで選ぶ
@@ -23,6 +23,51 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
 
 ```json
 {
+  "AMP": {
+    "replace": {
+      "4": "custom:jazzclean_amp",
+      "5": "custom:emperorclean_amp",
+      "8": "custom:tweedprince_amp",
+      "9": "custom:blackprince_amp",
+      "12": "custom:emperordrive_amp",
+      "14": "custom:marshell45_amp",
+      "15": "custom:marshell45plus_amp",
+      "16": "custom:marshell45jump_amp",
+      "17": "custom:marshell50_amp",
+      "18": "custom:marshell50plus_amp",
+      "19": "custom:marshell50jump",
+      "20": "custom:hotkittydrive_amp",
+      "21": "custom:messeiicplus1_amp",
+      "22": "custom:messeiicplus2_amp",
+      "23": "custom:messeiicplus3_amp",
+      "25": "custom:marshell800_amp",
+      "26": "custom:frymanb1_amp",
+      "27": "custom:frymanb2_amp",
+      "29": "custom:marshell900_amp",
+      "30": "custom:dizzlevhb_amp",
+      "31": "custom:dizzlevhs_amp",
+      "32": "custom:englesaga1_amp",
+      "33": "custom:englesaga2_amp",
+      "34": "custom:frymanhb_amp",
+      "35": "custom:frymanhbplus_amp",
+      "36": "custom:eddie51_amp",
+      "37": "custom:soloist100lead_amp",
+      "38": "custom:messeivlead1_amp",
+      "39": "custom:messeivlead2_amp",
+      "40": "custom:messeivlead3_amp",
+      "41": "custom:tangeriner100_amp",
+      "42": "custom:rectordualv_amp",
+      "43": "custom:rectordualm_amp",
+      "44": "custom:dizzlevhbplus_amp",
+      "45": "custom:dizzlevhsplus_amp",
+      "47": "custom:alchemypre_amp",
+      "49": "custom:ampagefilp_amp",
+      "50": "custom:voxybass_amp",
+      "51": "custom:messebass400_amp",
+      "52": "custom:acousticpreamp1_amp",
+      "53": "custom:acousticpreamp2_amp"
+    }
+  },
   "FX3_MOD": {
     "replace": {
       "0": "custom:aozorachorus_fx3_mod",
@@ -51,7 +96,8 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "25": "custom:pathfilter_fx3_mod",
       "26": "custom:bitkrusher_fx3_mod",
       "27": "custom:ringmod_fx3_mod",
-      "28": "custom:sweller_fx3_mod"
+      "28": "custom:sweller_fx3_mod",
+      "29": "custom:classicps_fx3_mod"
     }
   },
   "FX1": {
@@ -75,6 +121,7 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "17": "custom:pathfilter_fx1",
       "18": "custom:bitkrusher_fx1",
       "19": "custom:ringmod_fx1",
+      "20": "custom:classicps_fx1",
       "21": "custom:greendrive_fx1",
       "22": "custom:superdrive_fx1",
       "23": "custom:screamood_fx1",
@@ -144,6 +191,7 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "33": "custom:pathfilter_fx2_drv",
       "34": "custom:bitkrusher_fx2_drv",
       "35": "custom:ringmod_fx2_drv",
+      "36": "custom:classicps_fx2_drv",
       "37": "custom:aozorachorus_fx2_drv",
       "38": "custom:grandchoruium_fx2_drv",
       "39": "custom:liquidc_fx2_drv",
@@ -162,35 +210,6 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "53": "custom:pitchshift_fx2_drv"
     }
   },
-  "AMP": {
-    "replace": {
-      "5": "custom:emperorclean_amp",
-      "8": "custom:tweedprince_amp",
-      "9": "custom:blackprince_amp",
-      "12": "custom:emperordrive_amp",
-      "14": "custom:marshell45_amp",
-      "15": "custom:marshell45plus_amp",
-      "16": "custom:marshell45jump_amp",
-      "17": "custom:marshell50_amp",
-      "18": "custom:marshell50plus_amp",
-      "19": "custom:marshell50jump",
-      "20": "custom:hotkittydrive_amp",
-      "21": "custom:messeiicplus1_amp",
-      "22": "custom:messeiicplus2_amp",
-      "23": "custom:messeiicplus3_amp",
-      "25": "custom:marshell800_amp",
-      "29": "custom:marshell900_amp",
-      "30": "custom:dizzlevhb_amp",
-      "31": "custom:dizzlevhs_amp",
-      "41": "custom:tangeriner100_amp",
-      "44": "custom:dizzlevhbplus_amp",
-      "45": "custom:dizzlevhsplus_amp",
-      "47": "custom:alchemypre_amp",
-      "49": "custom:ampagefilp_amp",
-      "50": "custom:voxybass_amp",
-      "51": "custom:messebass400_amp"
-    }
-  },
   "DLY": {
     "replace": {
       "0": "custom:sweetie",
@@ -201,7 +220,8 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "5": "custom:tube_eko",
       "6": "custom:backmask",
       "7": "custom:ping_pong",
-      "9": "custom:slapback"
+      "9": "custom:slapback",
+      "11": "custom:sweep_eko"
     }
   },
   "EQ": {
