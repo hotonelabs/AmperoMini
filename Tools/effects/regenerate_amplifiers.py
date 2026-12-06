@@ -140,6 +140,22 @@ MODELS = {
         0x304C4, 0x306DC, 0x3112C, 0x31E80,
         GAIN_TONE, (75, 50, 50, 50, 33, 50),
     ),
+    "32_EngleSaga1": Model(
+        "265a9a156bd430232e6dbe818cfc2be10840e3db163405262b53f3e8e2a79acd",
+        0x31B66, 0x31B8C, 0x31F34, 0x290 // 4, 15, 0,
+        0x312B2, 0x31470, 0x3232C, 0x327D0,
+        GAIN_TONE, (60, 60, 50, 50, 35, 40),
+        presence_start=0x321B0, presence_end=0x322CC, smooth_presence=True,
+        extra_tone=(0x32074, 0x32154),
+    ),
+    "33_EngleSaga2": Model(
+        "a376483d9ad63ee7ae482aebbb223e635bba7931bb306cbb18f1ca170b018655",
+        0x31BAA, 0x31BAC, 0x31F54, 0x290 // 4, 15, 0,
+        0x312AA, 0x31476, 0x3234C, 0x327F0,
+        GAIN_TONE, (60, 65, 50, 50, 28, 40),
+        presence_start=0x321D0, presence_end=0x322EC, smooth_presence=True,
+        extra_tone=(0x32094, 0x32174),
+    ),
     "34_FrymanHB": Model(
         "5ce940574e923cd539f37d451a26edf10e17e4b3898604113be2bbdcb2eb6200",
         0x31D64, 0x31D64, 0x322AC, 0x2C4 // 4, 15, 0,
