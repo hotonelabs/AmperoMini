@@ -1,17 +1,17 @@
 # 純正エフェクトの C 移植
 
-通常の差し替え対象 232 枠のうち 201 枠に C 版があり、31 枠が未移植です。
+通常の差し替え対象 232 枠のうち 210 枠に C 版があり、22 枠が未移植です。
 IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキャプチャを扱う専用枠です。
 
 | グループ | 移植済み | 対象 |
 |---|---:|---:|
 | NR | 2 | 2 |
-| FX1 | 51 | 55 |
-| FX2_DRV | 51 | 55 |
-| AMP | 41 | 55 |
+| FX1 | 52 | 55 |
+| FX2_DRV | 52 | 55 |
+| AMP | 46 | 55 |
 | EQ | 7 | 7 |
 | FX3_MOD | 28 | 30 |
-| DLY | 10 | 17 |
+| DLY | 12 | 17 |
 | REVB | 11 | 11 |
 
 ## ビルドで選ぶ
@@ -25,10 +25,13 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
 {
   "AMP": {
     "replace": {
+      "0": "custom:tweedlux_amp",
+      "1": "custom:basemannorm_amp",
       "4": "custom:jazzclean_amp",
       "5": "custom:emperorclean_amp",
       "8": "custom:tweedprince_amp",
       "9": "custom:blackprince_amp",
+      "10": "custom:basemanbright_amp",
       "12": "custom:emperordrive_amp",
       "14": "custom:marshell45_amp",
       "15": "custom:marshell45plus_amp",
@@ -40,6 +43,7 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "21": "custom:messeiicplus1_amp",
       "22": "custom:messeiicplus2_amp",
       "23": "custom:messeiicplus3_amp",
+      "24": "custom:soloist100crunch_amp",
       "25": "custom:marshell800_amp",
       "26": "custom:frymanb1_amp",
       "27": "custom:frymanb2_amp",
@@ -60,6 +64,7 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "43": "custom:rectordualm_amp",
       "44": "custom:dizzlevhbplus_amp",
       "45": "custom:dizzlevhsplus_amp",
+      "46": "custom:bogerxtredm_amp",
       "47": "custom:alchemypre_amp",
       "49": "custom:ampagefilp_amp",
       "50": "custom:voxybass_amp",
@@ -129,6 +134,7 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "25": "custom:bigpie_fx1",
       "26": "custom:facefuzz_fx1",
       "27": "custom:bendfuzz_fx1",
+      "28": "custom:blacktail_fx1",
       "29": "custom:smoothdist_fx1",
       "30": "custom:governor_fx1",
       "31": "custom:crunchist_fx1",
@@ -164,6 +170,7 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "4": "custom:bigpie_fx2_drv",
       "5": "custom:facefuzz_fx2_drv",
       "6": "custom:bendfuzz_fx2_drv",
+      "7": "custom:blacktail_fx2_drv",
       "8": "custom:smoothdist_fx2_drv",
       "9": "custom:governor_fx2_drv",
       "10": "custom:crunchist_fx2_drv",
@@ -221,7 +228,9 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "6": "custom:backmask",
       "7": "custom:ping_pong",
       "9": "custom:slapback",
-      "11": "custom:sweep_eko"
+      "11": "custom:sweep_eko",
+      "12": "custom:trem_eko",
+      "14": "custom:ring_eko"
     }
   },
   "EQ": {
