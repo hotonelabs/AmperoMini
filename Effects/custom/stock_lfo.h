@@ -20,16 +20,8 @@ static inline unsigned stock_lfo_quadrant(float *phase)
     return (unsigned)(int32_t)multiple & 3u;
 }
 
-/* Callers supply bounded phases from their LFO counters or filter controls. */
-static inline float stock_lfo(float phase, bool cosine)
+static inline float stock_lfo_polynomial(float phase, unsigned quadrant, bool cosine)
 {
-    const uint32_t magnitude = to_bits(phase) & 0x7fffffffu;
-    if (magnitude < 0x39800000u)
-        return cosine ? 1.0f : phase;
-    if (magnitude >= 0x46490e49u)
-        return from_bits(0x7fc00000u);
-
-    const unsigned quadrant = stock_lfo_quadrant(&phase);
     const float squared = phase * phase;
     float value;
     if (((quadrant & 1u) == 0u) == cosine) {
@@ -44,6 +36,19 @@ static inline float stock_lfo(float phase, bool cosine)
 
     const bool negate = cosine ? ((quadrant + 1u) & 2u) != 0u : (quadrant & 2u) != 0u;
     return negate ? -value : value;
+}
+
+/* Callers supply bounded phases from their LFO counters or filter controls. */
+static inline float stock_lfo(float phase, bool cosine)
+{
+    const uint32_t magnitude = to_bits(phase) & 0x7fffffffu;
+    if (magnitude < 0x39800000u)
+        return cosine ? 1.0f : phase;
+    if (magnitude >= 0x46490e49u)
+        return from_bits(0x7fc00000u);
+
+    const unsigned quadrant = stock_lfo_quadrant(&phase);
+    return stock_lfo_polynomial(phase, quadrant, cosine);
 }
 /* Degree-five arcsine approximation used after the oscillator in sweep effects. */
 static inline float stock_lfo_asin(float value)
