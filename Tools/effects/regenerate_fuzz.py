@@ -125,7 +125,7 @@ def generate(name, source_slot, fx2_slot, table, end, digest, *,
              lut_words=256, state_words=64, fx3_slot=None, group='FX1', filename='fuzz.c',
              stack_words=0, stack_type='float', init_end=None, calls=None, params=None,
              stack_args=None, init_args=None, helpers=None, extra_tables=(), word_tables=(), header=None, tail_calls=None,
-             process_replacements=None):
+             process_replacements=None, init_replacements=None):
     params = params or [('Fuzz', 100, 80), ('Volume', 100, 40)]
     calls = dict(calls or {})
     helpers = helpers or {}
@@ -185,7 +185,7 @@ def generate(name, source_slot, fx2_slot, table, end, digest, *,
                         '--rename-section', '.data=.text,alloc,load,code,readonly',
                         str(binary), str(elf)], check=True)
         init_decls, init_body = c_function_body(
-            reachable_code(elf, init & ~1, init_end or (process & ~1), {}, base, tail_calls),
+            reachable_code(elf, init & ~1, init_end or (process & ~1), init_replacements or {}, base, tail_calls),
             calls, literal, fword, init_args, tail_calls=tail_calls,
         )
         process_decls, process_body = c_function_body(

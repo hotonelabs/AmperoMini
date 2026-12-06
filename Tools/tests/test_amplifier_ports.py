@@ -11,6 +11,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "effects"))
 import build_effects as be
 from regenerate_amplifiers import MODELS
+from regenerate_baseman import MODELS as BASEMAN_MODELS
 
 try:
     import emulate as em
@@ -25,7 +26,7 @@ HAVE_TOOLS = all(shutil.which(tool) or shutil.which(f"{tool}-18")
 class AmplifierPortTests(unittest.TestCase):
     def test_outputs_and_live_controls_match_each_stock_amp(self):
         with tempfile.TemporaryDirectory() as temp:
-            for stem in MODELS:
+            for stem in (*MODELS, *BASEMAN_MODELS):
                 slot, name = stem.split("_", 1)
                 with self.subTest(slot=slot, name=name):
                     meta = be.load_custom(f"{name.lower()}_amp")
