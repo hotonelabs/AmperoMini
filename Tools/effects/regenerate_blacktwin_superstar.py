@@ -1,4 +1,4 @@
-"""Transcribe the BlackTwin and SuperStarClean amplifiers."""
+"""Transcribe the BlackTwin and SuperStar amplifiers."""
 
 from regenerate_fuzz import generate
 
@@ -38,6 +38,20 @@ def main():
         stack_args={"r10, [sp, #0x68]": "r10 = (uintptr_t)on;"},
         # The stock initializer computes the fixed pole once in double precision.
         init_replacements={0x30FFE: (0x3102A, "r0 = 0x3f7fbebau;")},
+    )
+    generate(
+        "SuperStarDrive", 13, None, 0x32574, 0x31864,
+        "4c2fc8153a6c9c64ccf5f81efa9d6cbaa209bdac197b3c75ec4a939657401b74",
+        group="AMP", filename="amp.c", state_words=0x1E8 // 4,
+        lut_words=(0x33A18 - 0x32574) // 4,
+        params=[("Gain", 100, 40), ("Drive", 100, 50), ("Master", 100, 50),
+                ("Bass", 100, 50), ("Middle", 100, 30), ("Treble", 100, 50)],
+        header="../stock_drive_exp.h",
+        calls={0x300B2: COMMON_CALLS[0x300B2], 0x30608: COMMON_CALLS[0x30650]},
+        helpers={0x31864: ("update_tone", 0x31996),
+                 0x319EC: ("update_drive", 0x31A9A)},
+        stack_args={"r10, [sp, #0x60]": "r10 = (uintptr_t)on;"},
+        init_replacements={0x30F1C: (0x30F48, "r0 = 0x3f7fbebau;")},
     )
 
 

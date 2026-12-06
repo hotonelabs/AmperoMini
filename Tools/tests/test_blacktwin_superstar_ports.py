@@ -24,7 +24,7 @@ HAVE_TOOLS = all(shutil.which(tool) or shutil.which(f"{tool}-18")
 @unittest.skipUnless(HAVE_TOOLS and em is not None, "LLVM and Unicorn are needed")
 class BlackTwinSuperStarPortTests(unittest.TestCase):
     def test_stock_output_with_live_controls_and_reinitialization(self):
-        models = ((2, "BlackTwin"), (6, "SuperStarClean"))
+        models = ((2, "BlackTwin"), (6, "SuperStarClean"), (13, "SuperStarDrive"))
         region = be.memory_map()["AMP"]
         signal = em.test_signal(25)
         signal[4] = [0.95, -0.8] + [0.0] * (em.BLOCK_FLOATS - 2)
