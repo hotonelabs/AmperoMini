@@ -1,17 +1,17 @@
 # 純正エフェクトの C 移植
 
-通常の差し替え対象 232 枠のうち 154 枠に C 版があり、78 枠が未移植です。
+通常の差し替え対象 232 枠のうち 181 枠に C 版があり、51 枠が未移植です。
 IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキャプチャを扱う専用枠です。
 
 | グループ | 移植済み | 対象 |
 |---|---:|---:|
 | NR | 2 | 2 |
-| FX1 | 42 | 55 |
-| FX2_DRV | 42 | 55 |
-| AMP | 20 | 55 |
+| FX1 | 50 | 55 |
+| FX2_DRV | 50 | 55 |
+| AMP | 25 | 55 |
 | EQ | 7 | 7 |
-| FX3_MOD | 22 | 30 |
-| DLY | 8 | 17 |
+| FX3_MOD | 27 | 30 |
+| DLY | 9 | 17 |
 | REVB | 11 | 11 |
 
 ## ビルドで選ぶ
@@ -23,28 +23,35 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
 
 ```json
 {
-  "AMP": {
+  "FX3_MOD": {
     "replace": {
-      "5": "custom:emperorclean_amp",
-      "8": "custom:tweedprince_amp",
-      "9": "custom:blackprince_amp",
-      "12": "custom:emperordrive_amp",
-      "14": "custom:marshell45_amp",
-      "15": "custom:marshell45plus_amp",
-      "16": "custom:marshell45jump_amp",
-      "17": "custom:marshell50_amp",
-      "18": "custom:marshell50plus_amp",
-      "19": "custom:marshell50jump",
-      "20": "custom:hotkittydrive_amp",
-      "21": "custom:messeiicplus1_amp",
-      "22": "custom:messeiicplus2_amp",
-      "23": "custom:messeiicplus3_amp",
-      "29": "custom:marshell900_amp",
-      "41": "custom:tangeriner100_amp",
-      "47": "custom:alchemypre_amp",
-      "49": "custom:ampagefilp_amp",
-      "50": "custom:voxybass_amp",
-      "51": "custom:messebass400_amp"
+      "0": "custom:aozorachorus_fx3_mod",
+      "1": "custom:grandchoruium_fx3_mod",
+      "2": "custom:liquidc_fx3_mod",
+      "3": "custom:choruiumb_fx3_mod",
+      "5": "custom:jetter_fx3_mod",
+      "6": "custom:jetterb_fx3_mod",
+      "7": "custom:jettern_fx3_mod",
+      "8": "custom:tremjet_fx3_mod",
+      "9": "custom:pulser_fx3_mod",
+      "10": "custom:grandvibrato_fx3_mod",
+      "11": "custom:shivert_fx3_mod",
+      "12": "custom:phaser90_fx3_mod",
+      "13": "custom:greenphaser_fx3_mod",
+      "14": "custom:revolver_fx3_mod",
+      "15": "custom:helicopter_fx3_mod",
+      "16": "custom:customtrem_fx3_mod",
+      "17": "custom:acousticrefiner_fx3_mod",
+      "18": "custom:acsim_fx3_mod",
+      "19": "custom:toucher_fx3_mod",
+      "20": "custom:crier_fx3_mod",
+      "21": "custom:cleanocta_fx3_mod",
+      "23": "custom:teleline_fx3_mod",
+      "24": "custom:satisfaction_fx3_mod",
+      "25": "custom:pathfilter_fx3_mod",
+      "26": "custom:bitkrusher_fx3_mod",
+      "27": "custom:ringmod_fx3_mod",
+      "28": "custom:sweller_fx3_mod"
     }
   },
   "FX1": {
@@ -57,6 +64,11 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "5": "custom:smartgate_fx1",
       "6": "custom:fastgate_fx1",
       "7": "custom:acsim_fx1",
+      "8": "custom:toucher_fx1",
+      "9": "custom:crier_fx1",
+      "10": "custom:voxywah_fx1",
+      "11": "custom:crywah_fx1",
+      "12": "custom:basspress_fx1",
       "13": "custom:cleanocta_fx1",
       "15": "custom:teleline_fx1",
       "16": "custom:satisfaction_fx1",
@@ -79,44 +91,21 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "35": "custom:bluesbutter_fx1",
       "36": "custom:drblues_fx1",
       "37": "custom:aozorachorus_fx1",
+      "38": "custom:grandchoruium_fx1",
       "39": "custom:liquidc_fx1",
       "40": "custom:choruiumb_fx1",
       "42": "custom:jetter_fx1",
       "43": "custom:jetterb_fx1",
       "44": "custom:pulser_fx1",
+      "45": "custom:grandvibrato_fx1",
       "46": "custom:phaser90_fx1",
       "47": "custom:greenphaser_fx1",
       "48": "custom:revolver_fx1",
       "49": "custom:helicopter_fx1",
       "50": "custom:customtrem_fx1",
       "51": "custom:sweller_fx1",
-      "52": "custom:gatedboost_fx1"
-    }
-  },
-  "FX3_MOD": {
-    "replace": {
-      "0": "custom:aozorachorus_fx3_mod",
-      "2": "custom:liquidc_fx3_mod",
-      "3": "custom:choruiumb_fx3_mod",
-      "5": "custom:jetter_fx3_mod",
-      "6": "custom:jetterb_fx3_mod",
-      "7": "custom:jettern_fx3_mod",
-      "9": "custom:pulser_fx3_mod",
-      "11": "custom:shivert_fx3_mod",
-      "12": "custom:phaser90_fx3_mod",
-      "13": "custom:greenphaser_fx3_mod",
-      "14": "custom:revolver_fx3_mod",
-      "15": "custom:helicopter_fx3_mod",
-      "16": "custom:customtrem_fx3_mod",
-      "17": "custom:acousticrefiner_fx3_mod",
-      "18": "custom:acsim_fx3_mod",
-      "21": "custom:cleanocta_fx3_mod",
-      "23": "custom:teleline_fx3_mod",
-      "24": "custom:satisfaction_fx3_mod",
-      "25": "custom:pathfilter_fx3_mod",
-      "26": "custom:bitkrusher_fx3_mod",
-      "27": "custom:ringmod_fx3_mod",
-      "28": "custom:sweller_fx3_mod"
+      "52": "custom:gatedboost_fx1",
+      "53": "custom:pitchshift_fx1"
     }
   },
   "FX2_DRV": {
@@ -144,6 +133,11 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "21": "custom:smartgate_fx2_drv",
       "22": "custom:fastgate_fx2_drv",
       "23": "custom:acsim_fx2_drv",
+      "24": "custom:toucher_fx2_drv",
+      "25": "custom:crier_fx2_drv",
+      "26": "custom:voxywah_fx2_drv",
+      "27": "custom:crywah_fx2_drv",
+      "28": "custom:basspress_fx2_drv",
       "29": "custom:cleanocta_fx2_drv",
       "31": "custom:teleline_fx2_drv",
       "32": "custom:satisfaction_fx2_drv",
@@ -151,18 +145,50 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "34": "custom:bitkrusher_fx2_drv",
       "35": "custom:ringmod_fx2_drv",
       "37": "custom:aozorachorus_fx2_drv",
+      "38": "custom:grandchoruium_fx2_drv",
       "39": "custom:liquidc_fx2_drv",
       "40": "custom:choruiumb_fx2_drv",
       "42": "custom:jetter_fx2_drv",
       "43": "custom:jetterb_fx2_drv",
       "44": "custom:pulser_fx2_drv",
+      "45": "custom:grandvibrato_fx2_drv",
       "46": "custom:phaser90_fx2_drv",
       "47": "custom:greenphaser_fx2_drv",
       "48": "custom:revolver_fx2_drv",
       "49": "custom:helicopter_fx2_drv",
       "50": "custom:customtrem_fx2_drv",
       "51": "custom:sweller_fx2_drv",
-      "52": "custom:gatedboost_fx2_drv"
+      "52": "custom:gatedboost_fx2_drv",
+      "53": "custom:pitchshift_fx2_drv"
+    }
+  },
+  "AMP": {
+    "replace": {
+      "5": "custom:emperorclean_amp",
+      "8": "custom:tweedprince_amp",
+      "9": "custom:blackprince_amp",
+      "12": "custom:emperordrive_amp",
+      "14": "custom:marshell45_amp",
+      "15": "custom:marshell45plus_amp",
+      "16": "custom:marshell45jump_amp",
+      "17": "custom:marshell50_amp",
+      "18": "custom:marshell50plus_amp",
+      "19": "custom:marshell50jump",
+      "20": "custom:hotkittydrive_amp",
+      "21": "custom:messeiicplus1_amp",
+      "22": "custom:messeiicplus2_amp",
+      "23": "custom:messeiicplus3_amp",
+      "25": "custom:marshell800_amp",
+      "29": "custom:marshell900_amp",
+      "30": "custom:dizzlevhb_amp",
+      "31": "custom:dizzlevhs_amp",
+      "41": "custom:tangeriner100_amp",
+      "44": "custom:dizzlevhbplus_amp",
+      "45": "custom:dizzlevhsplus_amp",
+      "47": "custom:alchemypre_amp",
+      "49": "custom:ampagefilp_amp",
+      "50": "custom:voxybass_amp",
+      "51": "custom:messebass400_amp"
     }
   },
   "DLY": {
@@ -171,10 +197,22 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "1": "custom:recaller",
       "2": "custom:pure_eko",
       "3": "custom:analog_eko",
+      "4": "custom:mag_eko",
       "5": "custom:tube_eko",
       "6": "custom:backmask",
       "7": "custom:ping_pong",
       "9": "custom:slapback"
+    }
+  },
+  "EQ": {
+    "replace": {
+      "0": "custom:guitareq1_eq",
+      "1": "custom:guitareq2_eq",
+      "2": "custom:basseq1_eq",
+      "3": "custom:basseq2_eq",
+      "4": "custom:paraeq_eq",
+      "5": "custom:graphiceq_eq",
+      "6": "custom:veq_eq"
     }
   },
   "REVB": {
@@ -190,17 +228,6 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "8": "custom:sweetspace_reverb",
       "9": "custom:shimmer_reverb",
       "10": "custom:cloud_reverb"
-    }
-  },
-  "EQ": {
-    "replace": {
-      "0": "custom:guitareq1_eq",
-      "1": "custom:guitareq2_eq",
-      "2": "custom:basseq1_eq",
-      "3": "custom:basseq2_eq",
-      "4": "custom:paraeq_eq",
-      "5": "custom:graphiceq_eq",
-      "6": "custom:veq_eq"
     }
   },
   "NR": {
