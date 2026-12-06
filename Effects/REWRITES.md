@@ -1,17 +1,17 @@
 # 純正エフェクトの C 移植
 
-通常の差し替え対象 232 枠のうち 210 枠に C 版があり、22 枠が未移植です。
+通常の差し替え対象 232 枠のうち 223 枠に C 版があり、9 枠が未移植です。
 IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキャプチャを扱う専用枠です。
 
 | グループ | 移植済み | 対象 |
 |---|---:|---:|
 | NR | 2 | 2 |
-| FX1 | 52 | 55 |
-| FX2_DRV | 52 | 55 |
-| AMP | 46 | 55 |
+| FX1 | 55 | 55 |
+| FX2_DRV | 55 | 55 |
+| AMP | 50 | 55 |
 | EQ | 7 | 7 |
-| FX3_MOD | 28 | 30 |
-| DLY | 12 | 17 |
+| FX3_MOD | 30 | 30 |
+| DLY | 13 | 17 |
 | REVB | 11 | 11 |
 
 ## ビルドで選ぶ
@@ -27,12 +27,15 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
     "replace": {
       "0": "custom:tweedlux_amp",
       "1": "custom:basemannorm_amp",
+      "2": "custom:blacktwin_amp",
       "4": "custom:jazzclean_amp",
       "5": "custom:emperorclean_amp",
+      "6": "custom:superstarclean_amp",
       "8": "custom:tweedprince_amp",
       "9": "custom:blackprince_amp",
       "10": "custom:basemanbright_amp",
       "12": "custom:emperordrive_amp",
+      "13": "custom:superstardrive_amp",
       "14": "custom:marshell45_amp",
       "15": "custom:marshell45plus_amp",
       "16": "custom:marshell45jump_amp",
@@ -70,7 +73,8 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "50": "custom:voxybass_amp",
       "51": "custom:messebass400_amp",
       "52": "custom:acousticpreamp1_amp",
-      "53": "custom:acousticpreamp2_amp"
+      "53": "custom:acousticpreamp2_amp",
+      "54": "custom:match30clean_amp"
     }
   },
   "FX3_MOD": {
@@ -79,6 +83,7 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "1": "custom:grandchoruium_fx3_mod",
       "2": "custom:liquidc_fx3_mod",
       "3": "custom:choruiumb_fx3_mod",
+      "4": "custom:detune_fx3_mod",
       "5": "custom:jetter_fx3_mod",
       "6": "custom:jetterb_fx3_mod",
       "7": "custom:jettern_fx3_mod",
@@ -96,6 +101,7 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "19": "custom:toucher_fx3_mod",
       "20": "custom:crier_fx3_mod",
       "21": "custom:cleanocta_fx3_mod",
+      "22": "custom:harmony_fx3_mod",
       "23": "custom:teleline_fx3_mod",
       "24": "custom:satisfaction_fx3_mod",
       "25": "custom:pathfilter_fx3_mod",
@@ -121,6 +127,7 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "11": "custom:crywah_fx1",
       "12": "custom:basspress_fx1",
       "13": "custom:cleanocta_fx1",
+      "14": "custom:harmony_fx1",
       "15": "custom:teleline_fx1",
       "16": "custom:satisfaction_fx1",
       "17": "custom:pathfilter_fx1",
@@ -147,6 +154,7 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "38": "custom:grandchoruium_fx1",
       "39": "custom:liquidc_fx1",
       "40": "custom:choruiumb_fx1",
+      "41": "custom:detune_fx1",
       "42": "custom:jetter_fx1",
       "43": "custom:jetterb_fx1",
       "44": "custom:pulser_fx1",
@@ -158,7 +166,8 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "50": "custom:customtrem_fx1",
       "51": "custom:sweller_fx1",
       "52": "custom:gatedboost_fx1",
-      "53": "custom:pitchshift_fx1"
+      "53": "custom:pitchshift_fx1",
+      "54": "custom:preciseattack_fx1"
     }
   },
   "FX2_DRV": {
@@ -193,6 +202,7 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "27": "custom:crywah_fx2_drv",
       "28": "custom:basspress_fx2_drv",
       "29": "custom:cleanocta_fx2_drv",
+      "30": "custom:harmony_fx2_drv",
       "31": "custom:teleline_fx2_drv",
       "32": "custom:satisfaction_fx2_drv",
       "33": "custom:pathfilter_fx2_drv",
@@ -203,6 +213,7 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "38": "custom:grandchoruium_fx2_drv",
       "39": "custom:liquidc_fx2_drv",
       "40": "custom:choruiumb_fx2_drv",
+      "41": "custom:detune_fx2_drv",
       "42": "custom:jetter_fx2_drv",
       "43": "custom:jetterb_fx2_drv",
       "44": "custom:pulser_fx2_drv",
@@ -214,7 +225,8 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "50": "custom:customtrem_fx2_drv",
       "51": "custom:sweller_fx2_drv",
       "52": "custom:gatedboost_fx2_drv",
-      "53": "custom:pitchshift_fx2_drv"
+      "53": "custom:pitchshift_fx2_drv",
+      "54": "custom:preciseattack_fx2_drv"
     }
   },
   "DLY": {
@@ -230,6 +242,7 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
       "9": "custom:slapback",
       "11": "custom:sweep_eko",
       "12": "custom:trem_eko",
+      "13": "custom:lofi_eko",
       "14": "custom:ring_eko"
     }
   },
@@ -273,6 +286,9 @@ IR CAB は既存の C 実装を使います。SoundClone 15 枠は機器のキ�
 LLVM 19.1.7 と Unicorn で確認しました。テストは音声出力をバイト列にして比較します。
 モデルに応じて、ノブの変更、タップテンポ、バイパス、テール、無音、再初期化を含みます。
 実機動作と実時間性能は未計測です。新規移植では演算順序の維持を優先しました。
+
+LofiEko の Trail を有効にしてバイパスすると、純正版の出力は呼び出し元の浮動小数点レジスタに依存します。
+C 版は、初期値がゼロのエミュレータで測定した無音を出力します。実機でのこの経路の一致は未確認です。
 
 ```sh
 python -m unittest discover -s Tools/tests
