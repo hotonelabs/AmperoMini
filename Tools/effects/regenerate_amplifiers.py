@@ -55,6 +55,7 @@ class Model:
     exp_address: int = 0
     clear_address: int = 0x3012C
     tangent_address: int = 0
+    tangent_reduction: bool = False
     presence_start: int = 0
     presence_end: int = 0
     smooth_presence: bool = False
@@ -252,6 +253,13 @@ MODELS = {
         0x310B2, 0x310D8, 0x3120A, 0x294 // 4, 0, 0,
         0x308E4, 0x30A48, 0x312A4, 0x31B48,
         ("Volume", "Master", "Bass", "Middle", "Treble"), (50, 50, 60, 50, 50), 0x302C8,
+    ),
+    "54_Match30Clean": Model(
+        "5d23292663e451d16b2d8348b60ed8e4944eeb7121e973400e73f4080db32b7e",
+        0x31E4C, 0x31EA4, 0x320F2, 0x51C // 4, 0, 3,
+        0x311A2, 0, 0x3220C, 0x326B0,
+        ("Volume", "Master", "Bass", "Middle", "Treble"), (20, 50, 50, 50, 50),
+        exp_address=0x302C8, tangent_address=0x304B0, tangent_reduction=True,
     ),
 }
 
@@ -639,7 +647,8 @@ def regenerate(stem, model):
              model.tone_start: "update_tone();",
              model.exp_address: "s0 = stock_exp(s0);"}
     if model.tangent_address:
-        calls[model.tangent_address] = "s0 = stock_tan(s0);"
+        calls[model.tangent_address] = ("s0 = stock_lfo_tan(s0);" if model.tangent_reduction
+                                         else "s0 = stock_tan(s0);")
     if model.presence_start:
         calls[model.presence_start] = "update_presence(knob[1]);"
         calls[0x302C8] = "s0 = stock_lfo(s0, true);"
@@ -655,15 +664,16 @@ def regenerate(stem, model):
     output = [f"/* C transcription of AMP/{path.name}. SHA-256: {digest}. */", PREAMBLE,
               f"static float state[{model.state_words}];\n",
               f"static const float stock_constants[] = {{\n{table}\n}};\n"]
-    if model.presence_start:
+    if model.presence_start or model.tangent_reduction:
         output.append('#include "../stock_lfo.h"')
+    if model.presence_start:
         if model.smooth_presence:
             output.append('#include "../gatedboost_fx1/gated_boost_math.h"')
         else:
             output.append(emit_presence(binary, model))
     if model.exp_address:
         output.append(emit_exponential(binary, model.exp_address))
-    if model.tangent_address:
+    if model.tangent_address and not model.tangent_reduction:
         output.append(emit_tangent(binary, model.tangent_address))
     with tempfile.TemporaryDirectory() as temporary:
         elf = Path(temporary) / "amp.elf"
