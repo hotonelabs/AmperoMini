@@ -258,7 +258,7 @@ MODELS = {
         "5d23292663e451d16b2d8348b60ed8e4944eeb7121e973400e73f4080db32b7e",
         0x31E4C, 0x31EA4, 0x320F2, 0x51C // 4, 0, 3,
         0x311A2, 0, 0x3220C, 0x326B0,
-        ("Volume", "Master", "Bass", "Middle", "Treble"), (20, 50, 50, 50, 50),
+        ("Volume", "Tone Cut", "Master", "Bass", "Treble"), (20, 50, 50, 50, 50),
         exp_address=0x302C8, tangent_address=0x304B0, tangent_reduction=True,
     ),
 }

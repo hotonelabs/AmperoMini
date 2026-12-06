@@ -14,17 +14,17 @@
       "default": 20
     },
     {
+      "name": "Tone Cut",
+      "max": 100,
+      "default": 50
+    },
+    {
       "name": "Master",
       "max": 100,
       "default": 50
     },
     {
       "name": "Bass",
-      "max": 100,
-      "default": 50
-    },
-    {
-      "name": "Middle",
       "max": 100,
       "default": 50
     },
