@@ -170,6 +170,21 @@ MODELS = {
         GAIN_TONE, (60, 50, 50, 50, 28, 40),
         presence_start=0x322A0, presence_end=0x32354, smooth_presence=True,
     ),
+    "36_Eddie51": Model(
+        "af677dd10c7b2293c893fddccd327ebdc8c9ef2577280078de37ceb85208a207",
+        0x31CA8, 0x31CAC, 0x322E8, 0x23C // 4, 9, 0,
+        0x313C0, 0x31582, 0x3247C, 0x32D20,
+        GAIN_TONE, (50, 60, 50, 40, 33, 60),
+        presence_start=0x32308, presence_end=0x32424, smooth_presence=True,
+    ),
+    "37_Soloist100Lead": Model(
+        "4c398f20ae631994e389300dcffcf1dcb8708ba9100fcba5a0d3435a78ca3a89",
+        0x31CE4, 0x31CE8, 0x31EA4, 0x270 // 4, 9, 0,
+        0x3134E, 0x3150E, 0x321B8, 0x32E5C,
+        GAIN_TONE, (50, 75, 50, 50, 50, 30),
+        presence_start=0x3203C, presence_end=0x32158, smooth_presence=True,
+        extra_tone=(0x31F34, 0x31FF8),
+    ),
     "38_MesseIVLead1": Model(
         "5045549a387f8e80eb15b70ab053946b93c012148fb302f3e2b3ce7e671057f7",
         0x31DC2, 0x31DC4, 0x32082, 0x29C // 4, 15, 1,
