@@ -197,6 +197,22 @@ MODELS = {
         0x30434, 0x30578, 0x30E58, 0x317B8,
         ("Gain", "Master", "Bass", "Middle", "Treble"), (50, 30, 50, 25, 50),
     ),
+    "42_RectorDualV": Model(
+        "0580347702582e06d0e2e43458dfd1ac210d81572705f22f1973cf25ea1cbfa7",
+        0x31E0E, 0x31E30, 0x31FEA, 0x364 // 4, 9, 0,
+        0x31314, 0x314C6, 0x32314, 0x32BB8,
+        GAIN_TONE, (50, 50, 50, 50, 30, 50),
+        presence_start=0x321B8, presence_end=0x322BA, smooth_presence=True,
+        extra_tone=(0x3207C, 0x3215C),
+    ),
+    "43_RectorDualM": Model(
+        "517de7f61a69f738d3bf64284337c5e649e7da853ff77ab68055a03910141b74",
+        0x31DC4, 0x31DDC, 0x31F96, 0x364 // 4, 15, 0,
+        0x3130A, 0x314B8, 0x322C0, 0x32B64,
+        GAIN_TONE, (50, 50, 50, 50, 50, 50),
+        presence_start=0x32164, presence_end=0x32266, smooth_presence=True,
+        extra_tone=(0x32028, 0x32108),
+    ),
     "49_AmpageFilp": Model(
         "32498bac7fc73da1341bb628c8b934006062ce5a53a3abba87f48b1a69fcc76a", 0x30B5A, 0x30B68, 0x310C8, 0x170 // 4, 9, 2,
         0x30690, 0x307B8, 0x3110C, 0x311B0,
