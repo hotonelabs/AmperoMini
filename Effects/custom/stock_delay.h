@@ -83,17 +83,22 @@ static inline float stock_delay_third_order(float input, ThirdOrderFilter *filte
     return value;
 }
 
-static inline float stock_delay_frames(uint16_t time, bool sync, uint16_t tap,
-                                       float max_frames)
+static inline float stock_delay_sync_ratio(uint16_t division)
 {
     static const float ratios[] = {
         4.0f, 2.0f, 3.0f, 0x1.555554p+0f, 1.0f, 1.5f,
         0x1.555556p-1f, 0.5f, 0.75f, 0x1.555554p-2f, 0.25f
     };
+    return division < sizeof ratios / sizeof ratios[0] ? ratios[division] : 1.0f;
+}
+
+static inline float stock_delay_frames(uint16_t time, bool sync, uint16_t tap,
+                                       float max_frames)
+{
     const float samples_per_ms = 0x1.60ccccp+5f;
     float frames = (float)(sync ? tap : time) * samples_per_ms;
     if (sync)
-        frames *= time < sizeof ratios / sizeof ratios[0] ? ratios[time] : 1.0f;
+        frames *= stock_delay_sync_ratio(time);
     if (frames > max_frames)
         return max_frames;
     return frames < 882.0f ? 882.0f : frames;
